@@ -205,10 +205,26 @@ export default async function runSol(D, h) {
   }
 
   function toast(t) { const x = el('div', { class: 'sol-toast', text: t }); document.body.append(x); setTimeout(() => x.remove(), 1800); }
-  function share(t, hash) {
-    const url = location.origin + location.pathname + '#' + hash;
-    if (navigator.share) navigator.share({ title: t, text: t, url }).catch(() => {});
-    else { try { navigator.clipboard.writeText(t + '\n' + url).then(() => toast('✓ تم نسخ الرابط')); } catch (e) { prompt('انسخ الرابط', url); } }
+  // مشاركة: رابط صفحة الحل (/s/…) لتظهر بطاقة معاينة في واتساب وفيسبوك، ومنها يفتح الحل مباشرة في المنصة
+  function share(t, hash, sub) {
+    const SITE = /(^|\.)mujtahid\.ly$/.test(location.hostname) ? location.origin : 'https://mujtahid.ly';
+    const m2 = /^sol-([a-z0-9]+-[a-z]+)(?:~([a-z0-9]+))?$/.exec(hash) || [];
+    const link = src => (m2[1] ? SITE + '/s/' + m2[1] + '/' + (m2[2] && !/^(p|l-)/.test(m2[2]) ? m2[2] + '/' : '') : SITE + '/') + '?utm_source=' + src + '&utm_medium=share&utm_campaign=solution';
+    const txt = '✍️ ' + t + '\nالحل بالناتج النهائي وخطوات الحل — على منصة المجتهد:';
+    const log = to => ev('share_click', { s: hash, to });
+    const open = u => { const w = window.open(u, '_blank'); if (w) { try { w.opener = null; } catch (e) {} } else location.href = u; };
+    const close = () => ov.remove();
+    const msg = el('small', { class: 'note' });
+    const B = (ic, tt, fn) => el('button', { onclick: fn }, el('span', { text: ic }), tt);
+    const ov = el('div', { class: 'shr', onclick: e => { if (e.target === ov) close(); } },
+      el('div', { class: 'shr-box', role: 'dialog', 'aria-label': 'مشاركة الحل' }, el('b', { text: '📤 شارك هذا الحل' }), el('small', { class: 'note', text: t }),
+        el('div', { class: 'shr-row' },
+          B('💬', 'واتساب', () => { log('whatsapp'); open('https://wa.me/?text=' + encodeURIComponent(txt + '\n' + link('whatsapp'))); }),
+          B('📘', 'فيسبوك', () => { log('facebook'); open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(link('facebook'))); }),
+          B('🔗', 'نسخ الرابط', async () => { log('copy'); const u = link('copy'); try { await navigator.clipboard.writeText(u); msg.textContent = '✓ نُسخ الرابط'; } catch (e) { msg.textContent = u; } }),
+          navigator.share ? B('📲', 'المزيد', async () => { log('native'); try { await navigator.share({ title: t, text: txt, url: link('native') }); close(); } catch (e) {} }) : null), msg,
+        el('button', { class: 'btn ghost', text: 'إغلاق', onclick: close })));
+    document.body.append(ov); addEventListener('hashchange', close, { once: true });
   }
 }
 
