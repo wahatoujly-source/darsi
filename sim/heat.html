@@ -13,28 +13,28 @@ canvas{width:100%;height:auto;display:block;border-radius:14px;background:#0f172
 .row button.on{background:#16a34a;color:#fff}.row button.hot{background:#ea580c;color:#fff}.row button.say{background:#7c3aed;color:#fff}
 .cap{background:#fff7db;border:2px solid #f2b705;border-radius:14px;padding:10px 14px;font-size:16px;line-height:1.7;min-height:64px}
 .cap b{color:#b45309}.gauge{height:12px;border-radius:99px;background:#e5e7eb;overflow:hidden;margin:6px 0 2px}.gauge i{display:block;height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#f59e0b,#ef4444);transition:width .2s}
-.lab{font-size:14px;color:#6b7280}
+.live{background:#ecfdf5;border:2px solid #16a34a;border-radius:12px;padding:8px 12px;margin-top:8px;font-size:15px;line-height:1.8;display:none}.live b{color:#15803d}.lab{font-size:14px;color:#6b7280}
 </style></head><body>
 <div class="tabs"><button data-s="0" class="on">🔥 التوصيل</button><button data-s="1">♨️ الحمل</button><button data-s="2">☀️ الإشعاع</button></div>
 <div class="wrap">
-<canvas id="cv" width="640" height="300"></canvas>
-<div class="lab" id="gl"></div><div class="gauge"><i id="gb"></i></div>
+<canvas id="cv" width="640" height="340"></canvas>
+<div class="live" id="live"></div><div class="lab" id="gl"></div><div class="gauge"><i id="gb"></i></div>
 <div class="row" id="ctl"></div>
 <div class="cap" id="cap"></div>
 </div>
 <script>
-const cv=document.getElementById('cv'),cx=cv.getContext('2d'),W=640,H=300;
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),W=640,H=340;
 const TXT=[
  ['التوصيل الحراري انتقال للحرارة داخل المادة الصلبة دون أن تنتقل المادة نفسها.',
   'عند تسخين طرف القضيب تهتز جسيماته بشدة أكبر، فتصطدم بالجسيمات المجاورة وتنقل إليها طاقتها، وهكذا تنتقل الحرارة من الجسيمات الساخنة إلى الباردة.',
-  'المعادن موصلات جيدة للحرارة، أما الخشب والبلاستيك فعوازل رديئة التوصيل. جرّب الاختيار بين المعدن والخشب وراقب الفرق.'],
+  'في التجربة قضيبان بنفس الحجم: معدني وخشبي، وعلى كل منهما شمعات ملصقة على مسافات متساوية. شغّل اللهب وراقب: درجة الحرارة تتدرج وتنخفض كلما ابتعدنا عن اللهب، والشمعة التي تبلغ حرارتها ستين درجة تذوب وتسقط. في المعدن تسقط الشمعات واحدة بعد الأخرى بسرعة، أما في الخشب فتتأخر كثيراً، لأن المعادن موصلات جيدة للحرارة والخشب عازل رديء التوصيل.'],
  ['الحمل الحراري انتقال للحرارة في السوائل والغازات بحركة المادة نفسها.',
   'عند تسخين الماء من الأسفل يتمدد الماء الساخن فتقل كثافته فيرتفع، وأما الماء البارد الأكثر كثافة فيهبط ليحل مكانه، فتتكوّن تيارات الحمل.',
   'شغّل المسخّن وراقب الجسيمات الحمراء ترتفع والزرقاء تهبط في دورة مستمرة.'],
  ['الإشعاع الحراري انتقال للحرارة بالموجات دون الحاجة إلى أي وسط مادي، ولذلك تصلنا حرارة الشمس عبر الفراغ.',
   'الأسطح الداكنة المطفأة تمتص الإشعاع بشدة فتسخن بسرعة، أما الأسطح اللامعة البيضاء فتعكس معظمه فتسخن ببطء.',
   'بدّل لون السطح ثم راقب سرعة ارتفاع درجة حرارته.']];
-let scene=0,T=[],P=[],rod='metal',flame=false,heater=false,surf='dark',tmp=0,t0=0,visited=new Set([0]),said=false;
+let scene=0,R=[],BI=[5,12,19,26,33],fr=0,spd=1,T=[],P=[],rod='metal',flame=false,heater=false,surf='dark',tmp=0,t0=0,visited=new Set([0]),said=false;
 const cap=document.getElementById('cap'),ctl=document.getElementById('ctl'),gb=document.getElementById('gb'),gl=document.getElementById('gl');
 function say(t){if(parent!==window)parent.postMessage({sim:'say',text:t},'*');else if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ar';speechSynthesis.speak(u);}}
 function stop(){if(parent!==window)parent.postMessage({sim:'stop'},'*');else window.speechSynthesis&&speechSynthesis.cancel();}
@@ -44,12 +44,12 @@ function btn(label,cls,fn){const b=document.createElement('button');b.textConten
 function init(s){stop();scene=s;visited.add(s);if(visited.size==3&&parent!==window)parent.postMessage({sim:'done'},'*');
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.s==s));
  ctl.innerHTML='';setCap();tmp=0;
- if(s==0){T=Array(34).fill(0);flame=false;P=[];for(let r=0;r<3;r++)for(let i=0;i<34;i++)P.push({i,r,ph:Math.random()*6});
-  gl.textContent='درجة حرارة الطرف البعيد من القضيب';
-  const m=btn('🔩 معدن','on',b=>{rod='metal';mb.classList.add('on');wb.classList.remove('on');T.fill(0)});const mb=m;
-  const w=btn('🪵 خشب','',b=>{rod='wood';wb.classList.add('on');mb.classList.remove('on');T.fill(0)});const wb=w;
+ const lv=document.getElementById('live');lv.style.display=s==0?'block':'none';gb.parentElement.style.display=s==0?'none':'block';
+ if(s==0){R=[0,1].map(m=>({m,T:Array(40).fill(0),beads:BI.map(i=>({i,f:-1,y:0,vy:0}))}));flame=false;fr=0;spd=1;P=[];for(let r=0;r<2;r++)for(let i=0;i<40;i++)P.push({i,r,ph:Math.random()*6});
+  gl.textContent='';
   btn('🔥 شغّل اللهب','hot',b=>{flame=!flame;b.textContent=flame?'⏹ أطفئ اللهب':'🔥 شغّل اللهب'});
-  btn('↺ ابدأ من جديد','',()=>{T.fill(0);flame=false;});}
+  btn('⏩ سرّع ×3','',b=>{spd=spd==1?3:1;b.textContent=spd==1?'⏩ سرّع ×3':'⏪ عادي ×1';});
+  btn('↺ أعد التجربة','',()=>{init(0);});}
  if(s==1){P=[];for(let i=0;i<110;i++)P.push({x:200+Math.random()*240,y:60+Math.random()*200,vx:0,vy:0,t:Math.random()*.2});heater=false;
   gl.textContent='متوسط حرارة الماء';
   btn('🔥 شغّل المسخّن','hot',b=>{heater=!heater;b.textContent=heater?'⏹ أطفئ المسخّن':'🔥 شغّل المسخّن'});
@@ -60,15 +60,28 @@ function init(s){stop();scene=s;visited.add(s);if(visited.size==3&&parent!==wind
  btn('🔊 اشرح لي','say',()=>say(TXT[scene].join(' ')));btn('■ إيقاف الصوت','',stop);}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>init(+b.dataset.s));
 function loop(ts){cx.clearRect(0,0,W,H);
- if(scene==0){const k=rod=='metal'?.45:.02,N=T.length;
-  const nt=T.slice();for(let i=0;i<N;i++){const a=T[i-1]??T[i],b=T[i+1]??T[i];nt[i]=T[i]+k*(a+b-2*T[i]);if(i==0&&flame)nt[i]=Math.min(1,nt[i]+.08);nt[i]=Math.max(0,nt[i]-.0006*nt[i]);}T=nt;
-  cx.fillStyle=rod=='metal'?'#475569':'#7c4a1d';cx.fillRect(28,86,584,118);
-  const x0=50,dx=(540)/(N-1);
-  P.forEach(p=>{const t=T[p.i],amp=1+t*7,x=x0+p.i*dx+Math.sin(ts/90+p.ph*3)*amp,y=105+p.r*38+Math.cos(ts/70+p.ph*5)*amp;cx.fillStyle=col(t);cx.beginPath();cx.arc(x,y,7,0,7);cx.fill();});
-  if(flame){for(let i=0;i<5;i++){const fx=18+Math.random()*16,fh=40+Math.random()*40;cx.fillStyle=i%2?'#f97316':'#fde047';cx.beginPath();cx.ellipse(fx+4,230-fh/2+Math.sin(ts/60+i)*3,9,fh/2,0,0,7);cx.fill();}
-   cx.fillStyle='#94a3b8';cx.fillRect(8,236,50,10);}
-  cx.fillStyle='#fff';cx.font='15px Tahoma';cx.fillText('طرف ساخن',60,70);cx.fillText('الطرف البعيد',500,70);
-  gb.style.width=Math.min(100,T[N-1]*100*1.4)+'%';}
+ if(scene==0){cx.fillStyle='#0f172a';cx.fillRect(0,0,W,H);
+  const x0=60,dx=520/39,ys=[78,214],rh=64;
+  if(flame)fr+=spd;
+  for(let st=0;st<spd;st++)R.forEach(r=>{const k=r.m?.022:.40,N=40,nt=r.T.slice();for(let i=0;i<N;i++){const a=r.T[i-1]??r.T[i],b=r.T[i+1]??r.T[i];nt[i]=r.T[i]+k*(a+b-2*r.T[i]);}
+   if(flame){nt[0]=1;nt[1]=Math.max(nt[1],.95);}r.T=nt;});
+  R.forEach((r,ri)=>{const y=ys[ri],N=40;
+   for(let i=0;i<N-1;i++){cx.fillStyle=col(Math.min(1,r.T[i]*1.25));cx.fillRect(x0+i*dx,y,dx+1,rh);}
+   cx.strokeStyle=r.m?'#a16207':'#cbd5e1';cx.lineWidth=3;cx.strokeRect(x0,y,520,rh);
+   P.filter(p=>p.r==ri&&false);
+   for(let i=0;i<N;i+=2)for(let q=0;q<2;q++){const t=r.T[i],amp=.5+t*4.5,px=x0+i*dx+dx/2+Math.sin(ts/80+i*1.7+q*2)*amp,py=y+16+q*32+Math.cos(ts/65+i*2.3+q)*amp;cx.fillStyle='rgba(255,255,255,.75)';cx.beginPath();cx.arc(px,py,3.2,0,7);cx.fill();}
+   cx.fillStyle='#fff';cx.font='bold 15px Tahoma';cx.textAlign='right';cx.fillText(r.m?'🪵 قضيب خشبي':'🔩 قضيب معدني',W-12,y-8);cx.textAlign='left';
+   r.beads.forEach((b,bi)=>{const bx=x0+b.i*dx+dx/2,temp=Math.round(25+r.T[b.i]*75);
+    if(b.f<0&&temp>=60){b.f=fr/60;b.vy=0;b.y=0;}
+    if(b.f<0){cx.fillStyle='#fde68a';cx.strokeStyle='#92400e';cx.lineWidth=2;cx.beginPath();cx.arc(bx,y+rh+9,9,0,7);cx.fill();cx.stroke();cx.fillStyle='#78350f';cx.fillRect(bx-1,y+rh,2,5);}
+    else{b.vy+=.5;b.y=Math.min(60,b.y+b.vy);cx.fillStyle='#fde68a';cx.globalAlpha=Math.max(.2,1-b.y/80);cx.beginPath();cx.ellipse(bx,y+rh+9+b.y,6,9,0,0,7);cx.fill();cx.globalAlpha=1;}
+    cx.fillStyle='#e2e8f0';cx.font='13px Tahoma';cx.textAlign='center';cx.fillText(temp+'°',bx,y-4+(ri?0:0)-(ri?0:0));cx.textAlign='left';});
+  });
+  if(flame){for(let i=0;i<6;i++){const fx=34+i*7+Math.random()*5,fh=26+Math.random()*30;cx.fillStyle=i%2?'#f97316':'#fde047';cx.beginPath();cx.ellipse(fx,ys[0]+rh+30+Math.sin(ts/50+i)*3,7,fh/2,0,0,7);cx.fill();cx.beginPath();cx.ellipse(fx,ys[1]+rh+30+Math.sin(ts/50+i)*3,7,fh/2,0,0,7);cx.fill();}}
+  cx.fillStyle='#94a3b8';cx.fillRect(22,ys[0]+rh+52,56,8);cx.fillRect(22,ys[1]+rh+52,56,8);
+  cx.fillStyle='#fff';cx.font='14px Tahoma';cx.fillText('اتجاه انتقال الحرارة ⟶',W/2-60,H-6);
+  const fell=r=>r.beads.filter(b=>b.f>=0).length,fm=R[0],fw=R[1];
+  document.getElementById('live').innerHTML='⏱ زمن التجربة: <b>'+Math.round(fr/60)+' ث</b><br>🔩 المعدن: سقطت <b>'+fell(fm)+'</b> من 5 شمعات'+(fm.beads.filter(b=>b.f>=0).map(b=>' · '+Math.round(b.f)+'ث').join(''))+'<br>🪵 الخشب: سقطت <b>'+fell(fw)+'</b> من 5 شمعات'+(fw.beads.filter(b=>b.f>=0).map(b=>' · '+Math.round(b.f)+'ث').join(''));}
  if(scene==1){const bx=160,by=40,bw=320,bh=230;cx.fillStyle='#1e3a8a';cx.fillRect(bx,by,bw,bh);cx.strokeStyle='#e2e8f0';cx.lineWidth=5;cx.strokeRect(bx,by,bw,bh);
   const hx=320;let sum=0;
   P.forEach(p=>{if(p.y>by+bh-75&&Math.abs(p.x-hx)<115&&heater)p.t=Math.min(1,p.t+.07);
