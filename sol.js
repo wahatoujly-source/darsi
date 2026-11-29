@@ -21,7 +21,7 @@ export default async function runSol(D, h) {
   if (KS === 'off') { off('حلول التمارين مغلقة', 'أغلقها ولي أمرك. اسأله إذا احتجت إليها.'); return; }
   if (!m[1]) { renderAll(); return; }
   const key = m[1] + '-' + m[2];
-  if (!IX.books[key] || ((C.off || []).includes(key) && !admin())) { off('حلول هذا الكتاب غير متاحة حالياً', ''); return; }
+  if (!IX.books[key] || (((C.off || []).includes(key) || IX.books[key].draft) && !admin())) { off('حلول هذا الكتاب غير متاحة حالياً', ''); return; }
   let B;
   try { B = await D.getJSON('data/sol/' + key + '.json'); } catch (e) { fail(); return; }
   renderBook(B, m[3] || '');
@@ -36,11 +36,11 @@ export default async function runSol(D, h) {
     const sec = el('section', { class: 'sol' });
     sec.append(el('div', { class: 'sol-hero' }, el('span', { class: 'ic', text: '✍️' }), el('div', {}, el('b', { text: 'حلول تمارين الكتاب المدرسي' }),
       el('span', { text: 'كل سؤال في الكتاب: الناتج النهائي، وخطوات الحل سطراً بسطر مع سبب كل خطوة.' }))));
-    const list = Object.entries(IX.books).filter(([k, b]) => (!LG || String(b.g) === String(LG)) && (admin() || !(C.off || []).includes(k)));
+    const list = Object.entries(IX.books).filter(([k, b]) => (!LG || String(b.g) === String(LG)) && (admin() || (!(C.off || []).includes(k) && !b.draft)));
     if (!list.length) sec.append(el('div', { class: 'empty' }, el('span', { class: 'big', text: '📚' }), el('p', { text: 'لا توجد حلول لصفك بعد. نضيف كتباً جديدة باستمرار.' })));
     list.forEach(([k, b]) => sec.append(el('button', { class: 'sol-bk', onclick: () => go('sol-' + k) },
       el('span', { class: 'ic', text: '📘' }), el('span', { class: 'tx' }, el('b', { text: b.t }), el('small', { text: D.gradeName(b.g) + ' · ' + b.ex + ' تمريناً · ' + b.items + ' سؤالاً محلولاً' })),
-      (C.off || []).includes(k) ? el('span', { class: 'tag', text: 'مخفي' }) : el('span', { class: 'go', text: '←' }))));
+      b.draft ? el('span', { class: 'tag', text: 'مسودة' }) : (C.off || []).includes(k) ? el('span', { class: 'tag', text: 'مخفي' }) : el('span', { class: 'go', text: '←' }))));
     sec.append(el('p', { class: 'note', style: 'text-align:center', text: 'نضيف حلول باقي الكتب والصفوف تباعاً، بدءاً بالرياضيات.' }));
     root.append(sec); ev('sol_home');
   }
@@ -57,7 +57,7 @@ export default async function runSol(D, h) {
     root.append(bar('حلول تمارين ' + SUBN, GN + ' · من كتاب الطالب', 'g' + g + '-' + s,
       el('button', { class: 'pill', title: 'شارك', 'aria-label': 'شارك', text: '📤', onclick: () => share('حلول تمارين كتاب ' + SUBN + ' — ' + GN + ' | المجتهد', 'sol-' + key) })));
     const sec = el('section', { class: 'sol' }); root.append(sec);
-    if (admin() && (C.off || []).includes(key)) sec.append(el('div', { class: 'feedback info', text: '👁️ هذا الكتاب مخفي عن المستخدمين (تراه لأنك مدير).' }));
+    if (admin() && ((C.off || []).includes(key) || IX.books[key].draft)) sec.append(el('div', { class: 'feedback info', text: IX.books[key].draft ? '📝 مسودة للمراجعة — لا يراها المستخدمون حتى تُنشر (تراها لأنك مدير).' : '👁️ هذا الكتاب مخفي عن المستخدمين (تراه لأنك مدير).' }));
     const nItems = B.ex.reduce((a, e) => a + e.it.length, 0);
     sec.append(el('div', { class: 'sol-hero' }, el('span', { class: 'ic', text: '✍️' }), el('div', {}, el('b', { text: 'كتاب ' + SUBN + ' — ' + GN }),
       el('span', { text: B.ex.length + ' تمريناً · ' + nItems + ' سؤالاً · كل سؤال بالناتج وخطوات الحل' }),

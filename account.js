@@ -1576,7 +1576,7 @@ function solBox() {
   const bl = el('div', { class: 'stack' }); body.append(el('b', { text: 'الكتب المتاحة' }), bl);
   fetch('data/sol/index.json').then(r => r.json()).then(I => { bl.innerHTML = '';
     Object.entries(I.books || {}).forEach(([k, b]) => { const c = el('input', { type: 'checkbox' }); c.checked = !S.off.has(k); c.onchange = () => { c.checked ? S.off.delete(k) : S.off.add(k); };
-      bl.append(el('label', { class: 'sndrow' }, c, el('span', {}, el('b', { text: b.t + ' — الصف ' + gradeName(b.g) }), el('span', { class: 'note', text: ' (' + b.ex + ' تمريناً · ' + b.items + ' سؤالاً) ' }), el('a', { href: '#sol-' + k, text: 'افتح' })))); });
+      bl.append(el('label', { class: 'sndrow' }, c, el('span', {}, el('b', { text: b.t + ' — الصف ' + gradeName(b.g) + (b.draft ? ' (مسودة — للمراجعة)' : '') }), el('span', { class: 'note', text: ' (' + b.ex + ' تمريناً · ' + b.items + ' سؤالاً) ' }), el('a', { href: '#sol-' + k, text: 'افتح' })))); });
     if (!bl.childElementCount) bl.append(el('span', { class: 'note', text: 'لا توجد كتب بعد.' })); }).catch(() => fbk(msg, 'bad', 'تعذّر تحميل قائمة الحلول.'));
   box.append(body, el('button', { class: 'btn sun', text: '💾 حفظ إعدادات الحلول', onclick: async e => { e.target.disabled = true;
     try { await call('adminSol', { on: S.on !== false, ans: S.ans, steps: S.steps, off: [...S.off] }); await loadAccess(); fbk(msg, 'ok', '✓ حُفظت. تظهر للمستخدمين عند فتح المنصة أو تحديثها.'); } catch (x) { fbk(msg, 'bad', fnErr(x)); } e.target.disabled = false; } }), msg);
