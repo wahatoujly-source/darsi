@@ -2816,6 +2816,9 @@ C.tapWords=(b,ctx)=>{
         el('button',{class:'btn ghost',text:'▶ اقرأ الجملة',onclick:()=>{stopAll();speakAr(it.s);}})),fb);};
   draw();return box;
 };
+C.sim=(b,ctx)=>{const f=el('iframe',{src:b.src,title:b.title||'شرح تفاعلي',loading:'lazy',style:'width:100%;border:0;border-radius:14px;background:#fff;height:'+(b.h||740)+'px'});
+  const on=e=>{if(!f.isConnected){removeEventListener('message',on);return;}if(e.source!==f.contentWindow||!e.data)return;const d=e.data;if(d.sim==='say'&&d.text){stopAll();speakAr(String(d.text));}else if(d.sim==='stop')stopAll();else if(d.sim==='done'&&ctx&&ctx.done)ctx.done();};
+  addEventListener('message',on);return el('div',{class:'panel',style:'padding:6px'},f);};
 function render(block,ctx){const f=C[block.type];if(!f){const k='upd_'+block.type;let n=0;try{n=+sessionStorage.getItem(k)||0;sessionStorage.setItem(k,n+1);}catch(e){}if(n<1)setTimeout(()=>location.reload(),600);
     return el('div',{class:'feedback info'},'🔄 يوجد تحديث جديد للمنصة. ',el('button',{class:'btn sm',text:'حدّث الآن',onclick:()=>location.reload()}));}const c={...ctx,done:block.star?ctx.done:()=>{}};return f(block,c);}
 
@@ -2873,8 +2876,8 @@ const lessonBest=lid=>{let b=store.get('g_lock',{})[lid]||0;(GAME.local().qz||[]
 const ORDER_ON=()=>((ACCX().master||{}).order!==false);
 const lessonPassed=lid=>!!(store.get('g_fin',{})[lid]||store.get('done_'+lid,[]).length>=2||(GAME.local().qz||[]).some(q=>q.l===lid));
 const learnerMode=()=>{const A=window.ACC;if(adminBrowse())return false;if(!A||!A.user)return true;if(A.kid)return true;if(A.profile&&A.profile.role==='teacher')return false;if(A.profile&&A.profile.role==='parent'&&!A.pid)return false;return true;};
-function aheadOf(lid){if(!ORDER_ON()||!learnerMode()||!App.catalog)return null;const f=findLesson(lid);if(!f)return null;
-  const flat=unitsOf(f.subject).filter(u=>!f.unit.book||u.book===f.unit.book).flatMap(u=>u.lessons).filter(l=>l.ready);const k=flat.findIndex(l=>l.id===lid);if(k<1)return null;
+function aheadOf(lid){if(!ORDER_ON()||!learnerMode()||!App.catalog)return null;const f=findLesson(lid);if(!f||f.lesson.extra)return null;
+  const flat=unitsOf(f.subject).filter(u=>!f.unit.book||u.book===f.unit.book).flatMap(u=>u.lessons).filter(l=>l.ready&&!l.extra);const k=flat.findIndex(l=>l.id===lid);if(k<1)return null;
   if(store.get('done_'+lid,[]).length||lessonPassed(lid)||(store.get('g_skip',{})[lid]))return null;const prev=flat[k-1];return lessonPassed(prev.id)?null:prev;}
 const mastered=lid=>{const M=MASTER();return !/^k[a-z]+-k-/.test(lid)&&M.on&&!paidUser()&&lessonBest(lid)>=M.pct;};
 /* books visibility from the admin panel: config/access.books {all|gN|gN-subj: 'subs'|'off'}; most specific wins */
