@@ -135,7 +135,7 @@ export default async function runSol(D, h) {
     function exCard(e, open) {
       const body = el('div', { class: 'sol-items' });
       const head = el('button', { class: 'sol-exh', 'aria-expanded': String(!!open) },
-        el('span', { class: 'pg', html: '<small>ص</small>' + e.pg + (B.ex.some(x => x.b2) ? '<small>' + (B.b2n ? (e.b2 ? 'كراسة' : 'كتاب') : (e.b2 ? 'ف2' : 'ف1')) + '</small>' : '') }),
+        el('span', { class: 'pg', html: '<small>ص</small>' + e.pg + (B.ex.some(x => x.b2) ? '<small>' + (B.b2n ? (e.b2 ? (B.b2s || 'كراسة') : (B.b1s || 'كتاب')) : (e.b2 ? 'ف2' : 'ف1')) + '</small>' : '') }),
         el('span', { class: 'tx' }, el('b', { text: e.l }), el('small', { text: e.ls + ' · ' + e.it.length + ' سؤالاً' })),
         el('span', { class: 'st', text: seen.has(e.id) ? '✓' : '' }), el('span', { class: 'ar', text: '▾' }));
       const card = el('div', { class: 'sol-ex' + (open ? ' open' : ''), id: 'sx-' + e.id }, head, body);
