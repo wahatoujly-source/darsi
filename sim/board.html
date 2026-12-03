@@ -154,14 +154,14 @@ function buildMul(a,b){
       ...(k>0?[[900,j=>{for(let z=0;z<k;z++)T(colX(z),P(k),0,{fill:PINK,bold:1},j);}]]:[])]});
     let c=0;
     for(let i=0;i<n;i++){
-      const pr=A[i]*d+c,cin=c;c=Math.floor(pr/10);const dg=pr%10,col=i+k;
+      const pr=A[i]*d+c,cin=c;c=Math.floor(pr/10);const cc=c,dg=pr%10,col=i+k;
       segs.push({t:`${A[i]} في ${d}${cin?` زائد ${cin} المحمول`:''}`,ops:[[0,j=>box('ah',colX(i),Y.A-30,86,100,PINK,j)]]});
-      if(!c)segs.push({t:`يساوي ${pr}. نكتب ${pr} تحت الخط.`,ops:[[0,j=>T(colX(col),P(k),dg,{fill:GRN,bold:1},j)]]});
+      if(!cc)segs.push({t:`يساوي ${pr}. نكتب ${pr} تحت الخط.`,ops:[[0,j=>T(colX(col),P(k),dg,{fill:GRN,bold:1},j)]]});
       else{
         segs.push({t:`يساوي ${pr}.`,ops:[[0,j=>{if(!j)S.tmp=T(colX(col),P(k),pr,{fill:YEL,bold:1},false);}]]});
-        segs.push({t:`${pr} أكبر من 9، فنكتب ${dg} ونحمل ${c} إلى ${nm(i+1)}.`,minMs:3200,ops:[[1500,j=>{if(S.tmp){S.tmp.remove();S.tmp=null;}
+        segs.push({t:`${pr} أكبر من 9، فنكتب ${dg} ونحمل ${cc} إلى ${nm(i+1)}.`,minMs:3200,ops:[[1500,j=>{if(S.tmp){S.tmp.remove();S.tmp=null;}
           T(colX(col),P(k),dg,{fill:GRN,bold:1},j);
-          const one=T(colX(col),P(k)-20,String(c),{size:46,fill:YEL,bold:1},true);S.car.push(one);
+          const one=T(colX(col),P(k)-20,String(cc),{size:46,fill:YEL,bold:1},true);S.car.push(one);
           if(j){one.setAttribute('x',colX(i+1));one.setAttribute('y',Y.bor);}
           else{one.style.transition='transform 1.4s ease';void one.getBoundingClientRect();one.style.transform='translate('+(colX(i+1)-colX(col))+'px,'+(Y.bor-(P(k)-20))+'px)';}}]]});
       }
@@ -174,16 +174,82 @@ function buildMul(a,b){
     const D=parts.map(v=>digs(v));let c=0;
     sc.push(SC([{t:`الآن نجمع الناتجين: ${parts.join(' + ')}، بالطريقة نفسها، من اليمين.`,ops:[]}]));
     for(let j=0;j<cols;j++){
-      const ds=D.map(x=>j<x.length?x[j]:0),sm=ds.reduce((x,y)=>x+y,0)+c,cin=c;c=Math.floor(sm/10);
+      const ds=D.map(x=>j<x.length?x[j]:0),sm=ds.reduce((x,y)=>x+y,0)+c,cin=c;c=Math.floor(sm/10);const cj=c;
       const expr=ds.join(' + ')+(cin?` + ${cin} (المحمول)`:'');const segs=[];
       segs.push({t:`نجمع ${nm(j)}: ${expr}`,ops:[[0,x=>hl(j,x)]]});
       if(!c)segs.push({t:`يساوي ${sm}. نكتب ${sm} تحت الخط.`,ops:[[0,x=>T(colX(j),Y.res,sm,{fill:GRN,bold:1},x)]]});
-      else segs.push({t:`يساوي ${sm}. نكتب ${sm%10} ونحمل ${c}.`,ops:[[600,x=>T(colX(j),Y.res,sm%10,{fill:GRN,bold:1},x)],[1200,x=>{const e=T(colX(j+1),P(0)-72,String(c),{size:34,fill:YEL,bold:1},x);S.car.push(e);}]]});
+      else segs.push({t:`يساوي ${sm}. نكتب ${sm%10} ونحمل ${c}.`,ops:[[600,x=>T(colX(j),Y.res,sm%10,{fill:GRN,bold:1},x)],[1200,x=>{const e=T(colX(j+1),P(0)-72,String(cj),{size:34,fill:YEL,bold:1},x);S.car.push(e);}]]});
       if(sm===0&&j>=cols)continue;sc.push(SC(segs));
     }
   }
   sc.push(SC([{t:`إذن ${a} × ${b} = ${prod}.`,ops:[[0,j=>{if(S.hl){S.hl.remove();S.hl=null;}}],[200,j=>R(colX(cols-1)-60,Y.res-95,110*cols+10,120,{stroke:GRN,w:5},j)]]},
     {t:`وللتأكد يمكنك تقدير الناتج بالتقريب، ثم جرّب أرقامك أنت بالأسفل.`,ops:[]}]));
+  return sc;
+}
+
+
+/* ---------- التقريب لأقرب 10 / 100 / 1000 ---------- */
+function buildRound(a,pv){
+  const sc=[];S={};Y=Object.assign({},Y0);
+  const D=digs(a),n=D.length,k=Math.round(Math.log10(pv)),nmv=NAMES[k]||'';
+  const r=Math.floor((a+pv/2)/pv)*pv,keep=D[k]||0,nxt=D[k-1],up=nxt>=5;
+  const cx=i=>620-110*(n-1-i)-0; // رقم في الأعلى: الأعلى مرتبة أولاً (ترتيب اللوحة من اليسار لليمين)
+  const X=i=>110+110*(n-1-i)+ (620-110*(n-1)-110>0?0:0); // i = رتبة الرقم
+  const xs=i=>400+110*((n-1)/2-i),xr=(i,len)=>400+110*((len-1)/2-i);
+  const rowA=200,rowR=420;
+  sc.push(SC([{t:`لنقرّب العدد ${a} إلى أقرب ${pv===10?'عشرة':pv===100?'مئة':'ألف'}.`,ops:[[0,j=>{D.forEach((d,i)=>T(xs(i),rowA,d,{size:96},j));D.forEach((d,i)=>T(xs(i),rowA-85,NAMES[i]||'',{size:20,fill:'#9fd3c7'},j));}]]},
+    {t:`أولاً نحدد الرقم الذي نقرّب إليه، وهو رقم ${nmv}.`,ops:[[0,j=>box2('b1',xs(k),rowA-34,96,128,YEL,j)]]}]));
+  sc.push(SC([{t:`ثم ننظر إلى الرقم الذي على يمينه مباشرة، وهو ${nxt}.`,ops:[[0,j=>box2('b2',xs(k-1),rowA-34,96,128,PINK,j)]]},
+    {t:`القاعدة: إذا كان هذا الرقم 5 أو أكبر نزيد رقم ${nmv} واحداً، وإذا كان أصغر من 5 يبقى رقم ${nmv} كما هو.`,ops:[]},
+    {t:up?`${nxt} أكبر من أو يساوي 5، فنزيد رقم ${nmv} واحداً، فيصبح ${keep+1===10?'0 ونزيد الخانة التي بعده':keep+1}.`:`${nxt} أصغر من 5، فيبقى رقم ${nmv} كما هو، وهو ${keep}.`,ops:[[0,j=>T(400,rowA+105,up?'⬆ نزيد واحداً':'⏺ يبقى كما هو',{size:34,fill:up?GRN:YEL,bold:1},j)]]},
+    {t:`وأخيراً نجعل كل الأرقام التي على يمين رقم ${nmv} أصفاراً.`,ops:[[0,j=>{const rd=digs(r);rd.forEach((d,i)=>{T(xr(i,rd.length),rowR,d,{size:96,fill:i<k?PINK:GRN,bold:1},j);});}]]}]));
+  sc.push(SC([{t:`إذن ${a} يُقرَّب إلى ${r}.`,ops:[[0,j=>R(20,rowR-92,760,130,{stroke:GRN,w:5},j)]]}]));
+  return sc;
+}
+function box2(key,cx,cy,w,h,c,j){if(S[key]){S[key].remove();S[key]=null;}if(c!==null)S[key]=R(cx-w/2,cy-h/2,w,h,{stroke:c,w:4},j);}
+
+/* ---------- الكسور: جمع/طرح/ضرب ---------- */
+const gcd=(x,y)=>y?gcd(y,x%y):x,lcm=(x,y)=>x/gcd(x,y)*y;
+function frD(x,y,n,d,fill,j,sz){sz=sz||64;const w=Math.max(String(n).length,String(d).length)*sz*0.62+26;const o=[T(x,y-16,n,{size:sz,fill,bold:1},j),L(x-w/2,y,x+w/2,y,{w:5,stroke:fill},j),T(x,y+sz*0.95,d,{size:sz,fill,bold:1},j)];return o;}
+const fW=(n,d)=>`${n} على ${d}`;
+function parseF(v){const m=String(v).match(/^(\d+)\s*\/\s*(\d+)$/);return m?[+m[1],+m[2]]:null;}
+function buildFrac(t,A,B){
+  const [n1,d1]=A,[n2,d2]=B,sc=[];S={};Y=Object.assign({},Y0);VH=700;
+  const op=t==='vfadd'?'+':t==='vfsub'?'−':'×',opW=t==='vfadd'?'نجمع':t==='vfsub'?'نطرح':'نضرب';
+  const X1=130,XO=250,X2=370,XE=490,XR=650,R1=130,R2=345,R3=545;
+  const row1=j=>{frD(X1,R1,n1,d1,CH,j);T(XO,R1+20,op,{size:70,fill:YEL},j);frD(X2,R1,n2,d2,CH,j);T(XE,R1+20,'=',{size:70,fill:YEL},j);};
+  let sn,sd;
+  const fin=(num,den)=>{const g=gcd(num,den);return[num/g,den/g,g];};
+  sc.push(SC([{t:`لنحسب ${fW(n1,d1)} ${t==='vfadd'?'زائد':t==='vfsub'?'ناقص':'ضرب'} ${fW(n2,d2)}.`,ops:[[0,j=>row1(j)],[600,j=>T(XR,R1+20,'؟',{size:70,fill:PINK},j)]]}]));
+  let num,den,mid=false;
+  if(t==='vfmul'){
+    num=n1*n2;den=d1*d2;
+    sc.push(SC([{t:`في ضرب الكسور نضرب البسط في البسط، والمقام في المقام. ${n1} ضرب ${n2} يساوي ${num}، و${d1} ضرب ${d2} يساوي ${den}.`,ops:[[0,j=>{frD(X1,R2,n1,d1,CH,j);T(XO,R2+20,'×',{size:70,fill:YEL},j);frD(X2,R2,n2,d2,CH,j);T(XE,R2+20,'=',{size:70,fill:YEL},j);}],[1500,j=>frD(XR,R2,num,den,GRN,j)]]}]));
+  }else if(d1===d2){
+    num=t==='vfadd'?n1+n2:n1-n2;den=d1;
+    sc.push(SC([{t:`المقامان متساويان، فلا حاجة لتوحيدهما.`,ops:[[0,j=>{box2('b1',X1,R1+30,90,150,PINK,j);box2('b2',X2,R1+30,90,150,PINK,j);}]]},
+      {t:`${opW} البسطين: ${n1} ${t==='vfadd'?'زائد':'ناقص'} ${n2} يساوي ${num}، ونُبقي المقام ${den} كما هو.`,ops:[[0,j=>frD(XR,R1,num,den,GRN,j)],[200,j=>{if(S.b1){S.b1.remove();S.b1=null;}if(S.b2){S.b2.remove();S.b2=null;}}]]}]));
+    // إزالة علامة الاستفهام عند الحساب: نخفيها بإعادة رسم النتيجة فوقها
+  }else{
+    const Lc=lcm(d1,d2),f1=Lc/d1,f2=Lc/d2,a1=n1*f1,a2=n2*f2;
+    num=t==='vfadd'?a1+a2:a1-a2;den=Lc;
+    sc.push(SC([{t:`المقامان مختلفان ${d1} و ${d2}، فلا نستطيع ${t==='vfadd'?'الجمع':'الطرح'} مباشرة. يجب أن نوحّد المقامين أولاً.`,ops:[[0,j=>{box2('b1',X1,R1+30,90,150,PINK,j);box2('b2',X2,R1+30,90,150,PINK,j);}]]},
+      {t:`نبحث عن أصغر عدد يقبل القسمة على ${d1} وعلى ${d2}. إنه ${Lc}. فهو المقام المشترك.`,ops:[[0,j=>T(400,R2-82,'المقام المشترك = '+Lc,{size:34,fill:YEL,bold:1},j)]]}]));
+    sc.push(SC([{t:`الكسر الأول: لنجعل مقامه ${Lc} نضرب المقام ${d1} في ${f1}، ولا بد أن نضرب البسط ${n1} في ${f1} أيضاً، فيصبح ${fW(a1,Lc)}.`,ops:[[0,j=>{frD(X1,R2,a1,Lc,GRN,j);T(X1,R2+150,`× ${f1} للبسط والمقام`,{size:22,fill:YEL},j);}]]},
+      {t:`الكسر الثاني: نضرب ${d2} في ${f2}، والبسط ${n2} في ${f2}، فيصبح ${fW(a2,Lc)}.`,ops:[[0,j=>{frD(X2,R2,a2,Lc,GRN,j);T(X2,R2+150,`× ${f2} للبسط والمقام`,{size:22,fill:YEL},j);T(XO,R2+20,op,{size:70,fill:YEL},j);T(XE,R2+20,'=',{size:70,fill:YEL},j);}]]},
+      {t:`الآن المقامان متساويان، فنجمع البسطين: ${a1} ${t==='vfadd'?'زائد':'ناقص'} ${a2} يساوي ${num}، ونُبقي المقام ${Lc}.`,ops:[[0,j=>frD(XR,R2,num,den,GRN,j)]]}]));
+  }
+  // اختصار وعدد كسري
+  const [sn2,sd2,g]=fin(num,den);let segs=[],final;
+  const imp=sn2>=sd2,w=Math.floor(sn2/sd2),rm=sn2%sd2;
+  if(g>1||imp){
+    const parts=[];
+    if(g>1)parts.push(`نختصر الكسر بقسمة البسط والمقام على ${g}، فيصبح ${fW(sn2,sd2)}.`);
+    if(imp)parts.push(rm?`وهو كسر غير فعلي لأن البسط أكبر من المقام، ويساوي العدد الكسري ${w} و${fW(rm,sd2)}.`:`وهو يساوي العدد الصحيح ${w}.`);
+    sc.push(SC([{t:parts.join(' '),ops:[[0,j=>{T(XE-250,R3+20,'=',{size:70,fill:YEL},j);frD(XE-120,R3,sn2,sd2,GRN,j);if(imp){T(XE+20,R3+20,'=',{size:70,fill:YEL},j);if(rm){T(XE+110,R3+20,w,{size:76,fill:GRN,bold:1},j);frD(XE+210,R3,rm,sd2,GRN,j);}else T(XE+110,R3+20,w,{size:76,fill:GRN,bold:1},j);}}]]}]));
+  }
+  const ans=imp?(rm?`${w} و${fW(rm,sd2)}`:`${w}`):fW(sn2,sd2);
+  sc.push(SC([{t:`إذن ${fW(n1,d1)} ${op==='+'?'+':op==='−'?'−':'×'} ${fW(n2,d2)} = ${ans}.`,ops:[]}]));
   return sc;
 }
 
@@ -204,12 +270,12 @@ function seg(k){
 }
 function finish(){playing=false;bPlay.textContent='🔁 أعد الشرح';if(parent!==window)parent.postMessage({sim:'done'},'*');}
 function build(t,a,b){
-  if(t==='vmul')return buildMul(a,b);if(t==='vsub'&&a>=b)return buildSub(a,b);return buildAdd(a,b);
+  if(t==='vround')return buildRound(a,b);if(t==='vfadd'||t==='vfsub'||t==='vfmul')return buildFrac(t,parseF(a),parseF(b));if(t==='vmul')return buildMul(a,b);if(t==='vsub'&&a>=b)return buildSub(a,b);return buildAdd(a,b);
 }
 function start(t,a,b){
   hush();clearT();Z={t,a,b};Y=Object.assign({},Y0);VH=540;
   scenes=build(t,a,b);svg.setAttribute('viewBox','0 0 800 '+VH);
-  document.getElementById('ttl').textContent=(t==='vmul'?`الضرب: ${a} × ${b}`:t==='vsub'?`الطرح: ${a} − ${b}`:`الجمع: ${a} + ${b}`);
+  document.getElementById('ttl').textContent=(t==='vround'?`التقريب: ${a} لأقرب ${b}`:t==='vfadd'?`جمع الكسور: ${a} + ${b}`:t==='vfsub'?`طرح الكسور: ${a} − ${b}`:t==='vfmul'?`ضرب الكسور: ${a} × ${b}`:t==='vmul'?`الضرب: ${a} × ${b}`:t==='vsub'?`الطرح: ${a} − ${b}`:`الجمع: ${a} + ${b}`);
   playing=true;bPlay.textContent='⏸ إيقاف مؤقت';play(0);
 }
 document.getElementById('bRe').onclick=()=>{playing=true;bPlay.textContent='⏸ إيقاف مؤقت';play(0);};
@@ -225,18 +291,27 @@ document.getElementById('sp').onchange=e=>{speed=+e.target.value;};
 /* ---------- جرّب أرقامك ---------- */
 const tr=document.getElementById('try');
 function tryBox(t){
-  const lim=t==='vsub'?'من 0 إلى 9999':'من 0 إلى 9999';
-  tr.innerHTML=`<span>✏️ جرّب أرقامك:</span><input id="ia" inputmode="numeric" maxlength="4" placeholder="العدد الأول"><b>${t==='vsub'?'−':t==='vmul'?'×':'+'}</b><input id="ib" inputmode="numeric" maxlength="4" placeholder="العدد الثاني"><button class="go" id="go" style="font:inherit;border:0;border-radius:999px;padding:9px 16px;font-weight:700;cursor:pointer">اشرح لي</button><small id="er" style="color:#b91c1c"></small>`;
+  const btn='<button class="go" id="go" style="font:inherit;border:0;border-radius:999px;padding:9px 16px;font-weight:700;cursor:pointer">اشرح لي</button><small id="er" style="color:#b91c1c"></small>';
+  const er=()=>document.getElementById('er'),v=id=>document.getElementById(id).value.trim();
+  if(t==='vround'){
+    tr.innerHTML=`<span>✏️ جرّب عدداً:</span><input id="ia" inputmode="numeric" maxlength="6" placeholder="العدد"><b>لأقرب</b><select id="ib" style="font:inherit;padding:8px;border-radius:10px"><option value="10">عشرة</option><option value="100">مئة</option><option value="1000">ألف</option></select>`+btn;
+    document.getElementById('go').onclick=()=>{const a=parseInt(v('ia'),10),b=+v('ib');if(!isFinite(a)||a<1||a>99999){er().textContent='اكتب عدداً من 1 إلى 99999.';return;}if(a<b){er().textContent='اكتب عدداً أكبر من '+b+'.';return;}start(t,a,b);};return;}
+  if(t.startsWith('vf')){
+    const sg=t==='vfadd'?'+':t==='vfsub'?'−':'×';
+    tr.innerHTML=`<span>✏️ جرّب كسرين:</span><input id="ia" maxlength="5" placeholder="مثل 1/2" dir="ltr"><b>${sg}</b><input id="ib" maxlength="5" placeholder="مثل 1/3" dir="ltr">`+btn;
+    document.getElementById('go').onclick=()=>{const a=v('ia'),b=v('ib'),A=parseF(a),B=parseF(b);if(!A||!B||!A[1]||!B[1]||A[1]>20||B[1]>20||A[0]>40||B[0]>40){er().textContent='اكتب الكسر هكذا: 3/4 (المقام حتى 20).';return;}if(t==='vfsub'&&A[0]*B[1]<B[0]*A[1]){er().textContent='في الطرح يجب أن يكون الكسر الأول هو الأكبر.';return;}start(t,a,b);};return;}
+  tr.innerHTML=`<span>✏️ جرّب أرقامك:</span><input id="ia" inputmode="numeric" maxlength="5" placeholder="العدد الأول"><b>${t==='vsub'?'−':t==='vmul'?'×':'+'}</b><input id="ib" inputmode="numeric" maxlength="5" placeholder="العدد الثاني">`+btn;
   document.getElementById('go').onclick=()=>{
-    let a=parseInt(document.getElementById('ia').value,10),b=parseInt(document.getElementById('ib').value,10);const er=document.getElementById('er');er.textContent='';
-    if(!isFinite(a)||!isFinite(b)){er.textContent='اكتب عددين.';return;}
-    if(t==='vsub'&&a<b){er.textContent='في الطرح يجب أن يكون العدد الأول هو الأكبر.';return;}
-    if(t==='vmul'&&(a<1||b<1||a>999||b>99)){er.textContent='اكتب عدداً حتى 999 وعدداً حتى 99.';return;}
+    let a=parseInt(v('ia'),10),b=parseInt(v('ib'),10);er().textContent='';
+    if(!isFinite(a)||!isFinite(b)){er().textContent='اكتب عددين.';return;}
+    if(t==='vsub'&&a<b){er().textContent='في الطرح يجب أن يكون العدد الأول هو الأكبر.';return;}
+    if(t==='vmul'&&(a<1||b<1||a>9999||b>999||a*b>999999)){er().textContent='الناتج كبير؛ اكتب أعداداً أصغر (الناتج حتى 999999).';return;}
+    if((t==='vadd'||t==='vsub')&&(a>99999||b>99999)){er().textContent='اكتب أعداداً حتى 99999.';return;}
     start(t,a,b);};
 }
-const t0=['vsub','vmul'].includes(q.get('t'))?q.get('t'):'vadd';
+const t0=['vsub','vmul','vround','vfadd','vfsub','vfmul'].includes(q.get('t'))?q.get('t'):'vadd';
 tryBox(t0);
-start(t0,Math.max(0,parseInt(q.get('a')||'47',10)),Math.max(0,parseInt(q.get('b')||'38',10)));
+{const isF=t0.startsWith('vf');start(t0,isF?(q.get('a')||'1/2'):Math.max(0,parseInt(q.get('a')||'47',10)),isF?(q.get('b')||'1/3'):Math.max(0,parseInt(q.get('b')||'38',10)));}
 // لا نبدأ الصوت تلقائياً داخل صفحة قبل أن يضغط الطالب؛ نوقف التشغيل التلقائي حتى أول نقرة
 playing=false;clearT();hush();bPlay.textContent='▶ ابدأ الشرح';
 bPlay.onclick=(function(old){return function(){if(bPlay.textContent.startsWith('▶ ابدأ')){playing=true;bPlay.textContent='⏸ إيقاف مؤقت';play(0);bPlay.onclick=old;return;}old();};})(bPlay.onclick);
