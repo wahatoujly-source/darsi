@@ -13,7 +13,7 @@ function fix(t){
   var f=document.createDocumentFragment(),i=0,m,did=0;RUN.lastIndex=0;
   while((m=RUN.exec(s))){var r=m[0];if(!/\d\/\d/.test(r)||/\/\d+\//.test(r))continue;did=1;
     if(m.index>i)f.appendChild(document.createTextNode(s.slice(i,m.index)));
-    var w=document.createElement('span');w.style.cssText='direction:ltr;unicode-bidi:isolate;display:inline';
+    var w=document.createElement('span');w.style.cssText='direction:rtl;unicode-bidi:isolate;display:inline';
     var j=0,q;FR.lastIndex=0;
     while((q=FR.exec(r))){if(q.index>j)w.appendChild(document.createTextNode(r.slice(j,q.index)));
       var e=document.createElement('span');e.className='fr';
