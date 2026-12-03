@@ -15,9 +15,12 @@ function fix(t){
     if(m.index>i)f.appendChild(document.createTextNode(s.slice(i,m.index)));
     var w=document.createElement('span');w.style.cssText='direction:rtl;unicode-bidi:isolate;display:inline';
     var j=0,q;FR.lastIndex=0;
-    while((q=FR.exec(r))){if(q.index>j)w.appendChild(document.createTextNode(r.slice(j,q.index)));
+    while((q=FR.exec(r))){var pre=r.slice(j,q.index),mm=pre.match(/(\d+)\s+$/),host=w;
+      if(mm){pre=pre.slice(0,pre.length-mm[0].length);}
+      if(pre)w.appendChild(document.createTextNode(pre));
+      if(mm){host=document.createElement('span');host.style.cssText='direction:ltr;unicode-bidi:isolate;display:inline';host.appendChild(document.createTextNode(mm[0]));w.appendChild(host);}
       var e=document.createElement('span');e.className='fr';
-      e.innerHTML='<span class="n">'+q[1]+'</span><span class="s">/</span><span class="d">'+q[2]+'</span>';w.appendChild(e);j=q.index+q[0].length;}
+      e.innerHTML='<span class="n">'+q[1]+'</span><span class="s">/</span><span class="d">'+q[2]+'</span>';host.appendChild(e);j=q.index+q[0].length;}
     if(j<r.length)w.appendChild(document.createTextNode(r.slice(j)));
     f.appendChild(w);i=m.index+r.length;}
   if(!did)return;
