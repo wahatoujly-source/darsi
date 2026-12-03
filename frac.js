@@ -2,7 +2,7 @@
 (function(){
 if(window.__fracOn)return;window.__fracOn=1;
 var st=document.createElement('style');
-st.textContent='.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.2;margin:0 .15em;direction:ltr;unicode-bidi:isolate;font-size:.95em;text-align:center;white-space:nowrap}.fr .n{border-bottom:.09em solid currentColor;padding:0 .22em .04em}.fr .d{padding:.04em .22em 0}.fr .s{display:none}.mx{direction:ltr;unicode-bidi:isolate;display:inline}.mr{direction:rtl;unicode-bidi:isolate;display:inline}';
+st.textContent='.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.2;margin:0 .15em;direction:ltr;unicode-bidi:isolate;font-size:.95em;text-align:center;white-space:nowrap}.fr .n{border-bottom:.09em solid currentColor;padding:0 .22em .04em}.fr .d{padding:.04em .22em 0}.fr .s{display:none}.ex{font-size:.72em;vertical-align:super;line-height:0;direction:ltr;unicode-bidi:isolate;margin:0 .04em}.ec{display:none}.mx{direction:ltr;unicode-bidi:isolate;display:inline}.mr{direction:rtl;unicode-bidi:isolate;display:inline}';
 (document.head||document.documentElement).appendChild(st);
 var UFM={'½':'1/2','⅓':'1/3','⅔':'2/3','¼':'1/4','¾':'3/4','⅕':'1/5','⅖':'2/5','⅗':'3/5','⅘':'4/5','⅙':'1/6','⅛':'1/8','⅜':'3/8','⅝':'5/8','⅞':'7/8'};
 var UF='[½⅓⅔¼¾⅕⅖⅗⅘⅙⅛⅜⅝⅞]',AR='\\u0621-\\u064A',V='[سصعمنكل]';
@@ -20,7 +20,22 @@ function mkfr(n,d){var e=document.createElement('span');e.className='fr';
   var s=document.createElement('span');s.className='s';s.textContent='/';
   var b=document.createElement('span');b.className='d';b.textContent=strip(d);e.append(a,s,b);return e;}
 function okfr(q){var t=(q[1]||'')+(q[2]||'');return /[\d(]/.test(t)&&!/[A-Za-z]{2,}/.test(t);}
+var EXR=/(?<=[\w\u0621-\u064A)\]²³])\^(\(?[-−]?\d+(?:\.\d+)?\)?|[-−]?[سصعنمa-zA-Z]\b|\{[^{}\n]{1,8}\})/g;
+function fixExp(t){
+  var s=t.nodeValue;if(s.indexOf('^')<0||bad2(t))return null;
+  EXR.lastIndex=0;var f=document.createDocumentFragment(),i=0,m,out=[],did=0;
+  while((m=EXR.exec(s))){did=1;if(m.index>i){var tn=document.createTextNode(s.slice(i,m.index));f.appendChild(tn);out.push(tn);}
+    var ex=m[1].replace(/^[({]|[)}]$/g,'').replace(/-/g,'−');
+    var c=document.createElement('span');c.className='ec';c.textContent='^';
+    var e=document.createElement('sup');e.className='ex';e.textContent=ex;f.append(c,e);i=m.index+m[0].length;}
+  if(!did)return null;
+  if(i<s.length){var tl=document.createTextNode(s.slice(i));f.appendChild(tl);out.push(tl);}
+  t.parentNode.replaceChild(f,t);return out;
+}
+function bad2(n){for(var p=n.parentNode;p;p=p.parentNode){if(p.nodeType!==1)continue;if(SKIP[p.nodeName]||(p.namespaceURI&&p.namespaceURI.indexOf('svg')>-1)||p.isContentEditable||(p.classList&&p.classList.contains('ex')))return true;}return false;}
 function fix(t){
+  var xs=fixExp(t);if(xs){xs.forEach(fix2);return;}fix2(t);}
+function fix2(t){
   var s=t.nodeValue;if(!/\d\s*\/\s*[\d(سصعمنكل]|[(سصعمنكل²³]\s*\/|[½⅓⅔¼¾⅕⅖⅗⅘⅙⅛⅜⅝⅞]/.test(s)||bad(t))return;
   var f=document.createDocumentFragment(),i=0,m,did=0;RUN.lastIndex=0;
   while((m=RUN.exec(s))){var r=m[0];if(!r.length){RUN.lastIndex++;continue;}
