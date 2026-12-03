@@ -1,5 +1,5 @@
 /* ================= المجتهد — رحلة البداية حسب نوع المستخدم (ولي أمر · طالب · معلم · زائر) =================
-   لا تفرض التسجيل: تعرض المحتوى المناسب والدروس المجانية والباقات المناسبة أولاً.
+   لا تفرض التسجيل: تعرض المحتوى المناسب والدروس المفتوحة 🔓 والباقات المناسبة أولاً.
    الاختيارات تُحفظ في الجهاز (darsi_ob) وتُستعمل بعد التسجيل (الدور، صفوف الأبناء) وفي صفحة الاشتراك.
    الأسعار تأتي من الخادم (getPlans = باقات لوحة الإدارة) — لا أسعار ثابتة هنا، والخادم يتحقق من السعر عند الدفع. */
 let D, el, go, store, App, root;
@@ -35,7 +35,7 @@ function gradePicker(sel, onPick, multi) { const w = el('div', { class: 'ob-grad
   gradeList().forEach(([g, n]) => w.append(chip((multi && sel.includes(g) ? '✓ ' : '') + n.replace(/^الصف /, ''), multi ? sel.includes(g) : sel === g, () => onPick(g))));
   return w; }
 
-/* المحتوى والدروس المجانية لصف */
+/* المحتوى والدروس المفتوحة 🔓 لصف */
 function contentCard(g, opt = {}) {
   const C = gradeContent(g);
   const card = el('div', { class: 'ob-card' },
@@ -128,7 +128,7 @@ let PRICE_OPEN = false;
 function priceAsk(title, mk) {
   const box = el('div', { class: 'ob-price' });
   const open = () => { PRICE_OPEN = true; box.innerHTML = ''; box.append(el('section', { class: 'ob-step' }, el('div', { class: 'ob-sn' }, el('span', { text: '💳' }), el('b', { text: title })),
-    el('p', { class: 'note', style: 'margin:0', text: 'الدروس المجانية متاحة دائماً دون اشتراك. الاشتراك يفتح بقية الدروس والتقارير الكاملة.' }), ...[].concat(mk()))); };
+    el('p', { class: 'note', style: 'margin:0', text: 'الدروس المفتوحة 🔓 متاحة دائماً دون اشتراك. الاشتراك يفتح بقية الدروس والتقارير الكاملة.' }), ...[].concat(mk()))); };
   if (PRICE_OPEN) open(); else box.append(el('button', { class: 'ob-link', text: '💬 كم سعر الاشتراك؟', onclick: () => { ev('ob_cta', { to: 'prices', role: OB().role || '' }); open(); } }));
   return box;
 }
@@ -141,7 +141,7 @@ const benefits = who => el('div', { class: 'ob-ben' }, ...(who === 'parent' ? [
 function ctas(who, g) { const logged = window.ACC && ACC.user && !ACC.user.isAnonymous;
   return el('div', { class: 'ob-ctas' },
     logged ? null : el('button', { class: 'btn sun ob-big', text: who === 'parent' ? '👨‍👩‍👧 أنشئ حساب ولي الأمر مجاناً' : '✨ أنشئ حسابي مجاناً', onclick: () => { ev('ob_cta', { to: 'register', role: OB().role || '' }); go('login'); } }),
-    el('button', { class: 'btn ghost ob-big', text: '📖 استكشف الدروس المجانية أولاً', onclick: () => { ev('ob_cta', { to: 'explore', role: OB().role || '' }); go(g ? 'g' + g : 'home'); } }),
+    el('button', { class: 'btn ghost ob-big', text: '📖 استكشف الدروس المفتوحة 🔓 أولاً', onclick: () => { ev('ob_cta', { to: 'explore', role: OB().role || '' }); go(g ? 'g' + g : 'home'); } }),
     logged ? null : el('p', { class: 'note', style: 'text-align:center;margin:0', text: 'التسجيل مجاني ولا يحتاج بطاقة دفع. يمكنك تعديل اختياراتك لاحقاً.' }));
 }
 
@@ -171,7 +171,7 @@ function renderParent(o, alsoTeacher) {
 }
 
 /* ---------- الطالب ---------- */
-function renderStudent(o) { const wrap = el('div', { class: 'ob-wrap' }, head('🎒 أهلاً يا بطل', 'اختر صفك لنعرض لك دروسك والدروس المجانية.'));
+function renderStudent(o) { const wrap = el('div', { class: 'ob-wrap' }, head('🎒 أهلاً يا بطل', 'اختر صفك لنعرض لك دروسك والدروس المفتوحة 🔓.'));
   const g = o.grade || null;
   wrap.append(stepBox(1, 'في أي صف أنت؟', gradePicker(g, v => { o.grade = v; saveOB(o); ev('grade_selected', { g: v, role: 'student' }); draw(); setTimeout(() => { const t = document.querySelector('.ob-s2'); t && t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); })));
   if (g) { const s2 = stepBox(2, 'دروسك في ' + gName(g), contentCard(g)); s2.classList.add('ob-s2');
@@ -196,7 +196,7 @@ function renderTeacher(o) { const wrap = el('div', { class: 'ob-wrap' }, head('�
   return wrap; }
 
 /* ---------- الزائر ---------- */
-function renderVisitor(o) { const wrap = el('div', { class: 'ob-wrap' }, head('👀 استكشف المجتهد', 'اختر صفاً وجرّب دروسه المجانية الآن، دون تسجيل.'));
+function renderVisitor(o) { const wrap = el('div', { class: 'ob-wrap' }, head('👀 استكشف المجتهد', 'اختر صفاً وجرّب دروسه المفتوحة الآن، دون تسجيل.'));
   const g = o.grade || null;
   wrap.append(stepBox(1, 'أي صف تريد أن تستكشف؟', gradePicker(g, v => { o.grade = v; saveOB(o); ev('grade_selected', { g: v, role: 'visitor' }); draw(); setTimeout(() => { const t = document.querySelector('.ob-s2'); t && t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); })));
   if (g) { const s2 = stepBox(2, 'جرّب الآن مجاناً', contentCard(g)); s2.classList.add('ob-s2'); wrap.append(s2);

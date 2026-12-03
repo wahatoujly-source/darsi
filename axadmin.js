@@ -157,7 +157,7 @@ export default function axAdmin({ call, fnErr, ACC, page, fbk, D, el, go, store 
       el('h3', { text: 'عدد الأبناء الذي اختاره أولياء الأمور' }), table('عدد-الأبناء', [['k', 'عدد الأبناء'], ['v', 'أولياء أمور']], Object.entries(O.kids || {}).map(([k, v]) => ({ k, v }))),
       el('h3', { text: 'الصفوف المختارة' }), table('الصفوف-المختارة', [['g', 'الصف', (r) => D.gradeName(r.g) || r.g], ['v', 'أشخاص']], Object.entries(O.grades || {}).map(([g, v]) => ({ g, v })).sort((a, b) => b.v - a.v)),
       el('h3', { text: 'الخطوة التالية بعد الرحلة' }), el('div', { class: 'ax-kpis' }, kpi(O.obPlans, 'عرض الباقات داخل الرحلة'), kpi(O.obSelect, 'اختيار باقة من الرحلة'),
-        kpi((O.ctas || {}).register || 0, 'ضغط «أنشئ حساباً»'), kpi((O.ctas || {}).explore || 0, 'ضغط «استكشف المجاني»'), kpi((O.ctas || {}).lesson || 0, 'ضغط «جرّب» على درس'), kpi(O.handoff || 0, 'انتقل من فيسبوك إلى المتصفح')),
+        kpi((O.ctas || {}).register || 0, 'ضغط «أنشئ حساباً»'), kpi((O.ctas || {}).explore || 0, 'ضغط «استكشف المفتوح»'), kpi((O.ctas || {}).lesson || 0, 'ضغط «جرّب» على درس'), kpi(O.handoff || 0, 'انتقل من فيسبوك إلى المتصفح')),
       el('h3', { text: 'مشاركة الدروس' }), el('div', { class: 'ax-kpis' }, ...['whatsapp', 'facebook', 'copy', 'native'].map((k) => kpi((O.shares || {})[k] || 0, { whatsapp: 'واتساب', facebook: 'فيسبوك', copy: 'نسخ الرابط', native: 'مشاركة الهاتف' }[k]))));
   }
   // ---------- جودة الدروس ----------

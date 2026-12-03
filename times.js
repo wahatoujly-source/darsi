@@ -137,7 +137,7 @@ export default function runTimes(D, h) {
       o.mode === 'lv' && passed && lv < 5 ? el('button', { class: 'btn', text: 'المستوى ' + (lv + 1) + ' ←', onclick: () => quiz({ ...o, lv: lv + 1 }) }) : null,
       el('button', { class: 'btn ghost', text: o.mode === 'lv' ? 'جدول ' + N : 'كل الجداول', onclick: () => go(o.mode === 'lv' ? 'times-' + N : 'times') })));
     if (!(window.ACC && ACC.user)) w.append(el('div', { class: 'panel', style: 'text-align:center;display:flex;flex-direction:column;gap:8px' }, el('b', { text: '📚 دروس المنهج الليبي كاملة بالصوت والصورة' }),
-      el('span', { class: 'note', text: 'سجّل مجاناً واحفظ تقدّم ابنك، وجرّب الدروس المجانية في كل المواد.' }), el('button', { class: 'btn', text: 'سجّل مجاناً', onclick: () => go('login') })));
+      el('span', { class: 'note', text: 'سجّل مجاناً واحفظ تقدّم ابنك، وجرّب الدروس المفتوحة 🔓 في كل المواد.' }), el('button', { class: 'btn', text: 'سجّل مجاناً', onclick: () => go('login') })));
   }
   const m = /^times-(\d{1,2})$/.exec(h || ''); const n = m ? Number(m[1]) : 0;
   if (n >= 1 && n <= 12) table(n); else home();
