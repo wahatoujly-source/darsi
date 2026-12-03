@@ -2785,5 +2785,145 @@
 "basic"
 ],
 "lv": 2
+},
+"sci-5-l9": {
+"t": "vele",
+"p": [
+"circ"
+],
+"lv": 2
+},
+"sci-5-l10": {
+"t": "vele",
+"p": [
+"cond"
+],
+"lv": 2
+},
+"sci-9-l8": {
+"t": "vele",
+"p": [
+"eff"
+],
+"lv": 3
+},
+"sci-9-l9": {
+"t": "vele",
+"p": [
+"ohm"
+],
+"lv": 3
+},
+"sci-9-l10": {
+"t": "vele",
+"p": [
+"rs"
+],
+"lv": 3
+},
+"sci-9-l11": {
+"t": "vele",
+"p": [
+"pow"
+],
+"lv": 3
+},
+"sci-9-l12": {
+"t": "vele",
+"p": [
+"cost"
+],
+"lv": 3
+},
+"sci-9-l13": {
+"t": "vele",
+"p": [
+"safe"
+],
+"lv": 3
+},
+"sci-9-l14": {
+"t": "vele",
+"p": [
+"cons"
+],
+"lv": 3
+},
+"sci-5-l12": {
+"t": "vforce",
+"p": [
+"f5"
+],
+"lv": 2
+},
+"sci-5-l13": {
+"t": "vforce",
+"p": [
+"mach"
+],
+"lv": 2
+},
+"sci-8-l11": {
+"t": "vforce",
+"p": [
+"basic"
+],
+"lv": 3
+},
+"sci-8-l12": {
+"t": "vforce",
+"p": [
+"types"
+],
+"lv": 3
+},
+"sci-8-l13": {
+"t": "vforce",
+"p": [
+"newton"
+],
+"lv": 3
+},
+"sci-8-l15": {
+"t": "vforce",
+"p": [
+"press"
+],
+"lv": 3
+},
+"sci-8-l16": {
+"t": "vforce",
+"p": [
+"mom"
+],
+"lv": 3
+},
+"sci-8-l17": {
+"t": "vforce",
+"p": [
+"momc"
+],
+"lv": 3
+},
+"sci-8-l18": {
+"t": "vforce",
+"p": [
+"lever"
+],
+"lv": 3
+},
+"sci-8-l19": {
+"t": "vforce",
+"p": [
+"work"
+],
+"lv": 3
+},
+"sci-8-l20": {
+"t": "vforce",
+"p": [
+"nowork"
+],
+"lv": 3
 }
 }
