@@ -29,6 +29,7 @@ text{font-family:"Segoe UI",Tahoma,Arial,sans-serif;text-anchor:middle;direction
 </div>
 <div class="try" id="try"></div>
 </div>
+<script src="board-t.js"></script>
 <script>
 const NS='http://www.w3.org/2000/svg',svg=document.getElementById('bd');
 const NAMES=['الآحاد','العشرات','المئات','الآلاف','عشرات الآلاف'];
@@ -37,7 +38,8 @@ const q=new URLSearchParams(location.search);
 let scenes=[],cur=0,playing=true,speed=1,muted=false,timers=[],adv=null,S={},Z={};
 
 /* ---------- الصوت عبر المنصة (أو متصفح مستقل) ---------- */
-let tok=0,need={ops:false,sp:false};
+var PV=[];let tok=0,need={ops:false,sp:false};var LV=+(q.get('lv')||1)||1;
+if(LV>=3){speed=1.5;document.getElementById('sp').value='1.5';}
 function say(t,id){if(parent!==window)parent.postMessage({sim:'say',text:t,id},'*');else if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ar';u.onend=u.onerror=()=>onSaid(id);speechSynthesis.speak(u);}else onSaid(id);}
 function hush(){if(parent!==window)parent.postMessage({sim:'stop'},'*');else window.speechSynthesis&&speechSynthesis.cancel();}
 function onSaid(id){if(id!==tok)return;need.sp=true;tryAdv();}
@@ -45,8 +47,11 @@ addEventListener('message',e=>{if(e.data&&e.data.sim==='said')onSaid(e.data.id);
 let segI=0;function tryAdv(){if(!playing||!need.ops||!need.sp)return;need.ops=need.sp=false;clearTimeout(adv);adv=setTimeout(()=>{if(!playing)return;const sc=scenes[cur];if(segI<sc.segs.length-1){segI++;seg(segI);}else if(cur<scenes.length-1)play(cur+1);else finish();},500/speed);}
 
 /* ---------- أدوات الرسم ---------- */
+function bidi(s){s=String(s);const tk=s.split(/(\s+)/),isW=t=>/[\u0621-\u064A]{2,}/.test(t);if(!tk.some(isW))return '\u202D'+s+'\u202C';let out='',run='';
+  const flush=()=>{if(run){const tail=(run.match(/\s+$/)||[''])[0];out+='\u202D'+run.slice(0,run.length-tail.length)+'\u202C'+tail;run='';}};
+  tk.forEach(t=>{if(isW(t)){flush();out+=t;}else if(/^\s+$/.test(t)&&!run)out+=t;else run+=t;});flush();return out;}
 function mk(tag,at,inst,fade){const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);if(!inst){e.style.opacity=0;e.classList.add('fade');svg.appendChild(e);void e.getBoundingClientRect();e.style.opacity=1;}else svg.appendChild(e);return e;}
-function T(x,y,s,o,inst){o=o||{};const e=mk('text',{x,y,'font-size':o.size||88,fill:o.fill||CH,'font-weight':o.bold?800:600},inst);e.textContent=s;e._m={x,y,size:o.size||88};return e;}
+function T(x,y,s,o,inst){o=o||{};const e=mk('text',{x,y,'font-size':o.size||88,fill:o.fill||CH,'font-weight':o.bold?800:600},inst);e.textContent=bidi(s);e._m={x,y,size:o.size||88};return e;}
 function L(x1,y1,x2,y2,o,inst){o=o||{};const e=mk('line',{x1,y1,x2,y2,stroke:o.stroke||CH,'stroke-width':o.w||6,'stroke-linecap':'round'},true);
   if(!inst){const len=Math.hypot(x2-x1,y2-y1);e.style.strokeDasharray=len;e.style.strokeDashoffset=len;void e.getBoundingClientRect();e.style.transition='stroke-dashoffset .6s ease';e.style.strokeDashoffset=0;}return e;}
 function R(x,y,w,h,o,inst){o=o||{};return mk('rect',{x,y,width:w,height:h,rx:14,fill:o.fill||'none',stroke:o.stroke||'none','stroke-width':o.w||4,opacity:o.op||1},inst);}
@@ -56,15 +61,15 @@ function strike(e,inst){const m=e._m;return L(m.x-m.size*0.42,m.y-m.size*0.3,m.x
 const colX=i=>620-110*i;
 const Y0={lab:60,bor:170,A:275,B:375,line:412,res:515};let Y=Object.assign({},Y0),VH=540;
 function frame(n,op,inst){ // عناوين الخانات + الخط + العملية
-  const out=[];for(let i=0;i<n;i++)out.push(T(colX(i),Y.lab,NAMES[i]||'',{size:22,fill:'#9fd3c7'},inst));
-  out.push(T(45,Y.B,op,{size:80,fill:YEL},inst));out.push(L(30,Y.line,660,Y.line,{w:7},inst));return out;
+  const out=[];for(let i=0;i<n;i++)out.push(T(colX(i),Y.lab,(i<DP?DN[i]:NAMES[i-DP])||'',{size:DP?18:22,fill:'#9fd3c7'},inst));
+  out.push(T(45,Y.B,op,{size:80,fill:YEL},inst));out.push(L(30,Y.line,660,Y.line,{w:7},inst));if(DP>0){[Y.A,Y.B,Y.res].forEach(yy=>T((colX(DP)+colX(DP-1))/2,yy+4,'.',{size:90,fill:YEL,bold:1},inst));}return out;
 }
 function hl(i,inst){if(S.hl)S.hl.remove();S.hl=R(colX(i)-52,Y.lab+20,104,Y.res-Y.lab-20+30,{fill:'#fff6',stroke:YEL,w:3,op:.35},inst);svg.insertBefore(S.hl,svg.firstChild);}
 function digs(n){return[...String(n)].reverse().map(Number);}
-function nm(i){return NAMES[i]||'المرتبة التالية';}
+var DP=0;const DN=['الأعشار','أجزاء المئة','أجزاء الألف','أجزاء عشرة الآلاف'];function nm(i){return i<DP?DN[i]:(NAMES[i-DP]||'المرتبة التالية');}
 
 /* ---------- قالب الجمع الرأسي: الحساب كله بالكود، وكل مقطع صوتي يسبق ظهور ما يصفه ---------- */
-function SC(segs){return{say:segs.map(g=>g.t).join(' '),segs};}
+function SC(segs){if(LV>=2){segs=segs.filter(g=>!(g.opt&&!g.ops.length)).map(g=>g.opt?Object.assign({},g,{t:''}):g);}return{say:segs.map(g=>g.t).filter(Boolean).join(' '),segs};}
 function buildAdd(a,b){
   const A=digs(a),B=digs(b),n=Math.max(A.length,B.length),sc=[];
   S={};
@@ -262,20 +267,21 @@ function play(i){clearT();cur=i;segI=0;renderTo(i);const sc=scenes[i];
 function seg(k){
   segI=k;clearT();const sc=scenes[cur],g=sc.segs[k];tok++;need={ops:false,sp:false};const my=tok;
   g.ops.forEach(o=>timers.push(setTimeout(()=>o[1](false),o[0]/speed)));
-  const last=Math.max(g.minMs||0,g.ops.reduce((m,o)=>Math.max(m,o[0]),0)+900)/speed;
+  const last=Math.max(g.minMs||0,g.ops.reduce((m,o)=>Math.max(m,o[0]),0)+(g.t?900:350))/speed;
   timers.push(setTimeout(()=>{need.ops=true;tryAdv();},last));
-  const read=1200+g.t.length*75;
-  if(muted)timers.push(setTimeout(()=>{need.sp=true;tryAdv();},read/speed));
+  const read=g.t?1200+g.t.length*75:0;
+  if(muted||!g.t)timers.push(setTimeout(()=>{need.sp=true;tryAdv();},read/speed));
   else{say(g.t,my);timers.push(setTimeout(()=>{need.sp=true;tryAdv();},read*2.5+6000));}
 }
 function finish(){playing=false;bPlay.textContent='🔁 أعد الشرح';if(parent!==window)parent.postMessage({sim:'done'},'*');}
 function build(t,a,b){
+  if(TPL[t])return TPL[t].build(PV);
   if(t==='vround')return buildRound(a,b);if(t==='vfadd'||t==='vfsub'||t==='vfmul')return buildFrac(t,parseF(a),parseF(b));if(t==='vmul')return buildMul(a,b);if(t==='vsub'&&a>=b)return buildSub(a,b);return buildAdd(a,b);
 }
-function start(t,a,b){
-  hush();clearT();Z={t,a,b};Y=Object.assign({},Y0);VH=540;
+function start(t,a,b,pv){
+  PV=pv||[];DP=0;hush();clearT();Z={t,a,b};Y=Object.assign({},Y0);VH=540;
   scenes=build(t,a,b);svg.setAttribute('viewBox','0 0 800 '+VH);
-  document.getElementById('ttl').textContent=(t==='vround'?`التقريب: ${a} لأقرب ${b}`:t==='vfadd'?`جمع الكسور: ${a} + ${b}`:t==='vfsub'?`طرح الكسور: ${a} − ${b}`:t==='vfmul'?`ضرب الكسور: ${a} × ${b}`:t==='vmul'?`الضرب: ${a} × ${b}`:t==='vsub'?`الطرح: ${a} − ${b}`:`الجمع: ${a} + ${b}`);
+  document.getElementById('ttl').textContent=TPL[t]?TPL[t].title(PV):(t==='vround'?`التقريب: ${a} لأقرب ${b}`:t==='vfadd'?`جمع الكسور: ${a} + ${b}`:t==='vfsub'?`طرح الكسور: ${a} − ${b}`:t==='vfmul'?`ضرب الكسور: ${a} × ${b}`:t==='vmul'?`الضرب: ${a} × ${b}`:t==='vsub'?`الطرح: ${a} − ${b}`:`الجمع: ${a} + ${b}`);
   playing=true;bPlay.textContent='⏸ إيقاف مؤقت';play(0);
 }
 document.getElementById('bRe').onclick=()=>{playing=true;bPlay.textContent='⏸ إيقاف مؤقت';play(0);};
@@ -291,6 +297,8 @@ document.getElementById('sp').onchange=e=>{speed=+e.target.value;};
 /* ---------- جرّب أرقامك ---------- */
 const tr=document.getElementById('try');
 function tryBox(t){
+  if(TPL[t]){const sp=TPL[t];tr.innerHTML=`<span>✏️ جرّب أرقامك:</span>`+sp.fields.map((f,i)=>`<input id="tp${i}" placeholder="${f}" style="width:${sp.w||96}px" dir="ltr">`).join('')+`<button class="go" id="go" style="font:inherit;border:0;border-radius:999px;padding:9px 16px;font-weight:700;cursor:pointer">اشرح لي</button><small id="er" style="color:#b91c1c"></small>`;
+    document.getElementById('go').onclick=()=>{const v=sp.fields.map((f,i)=>document.getElementById('tp'+i).value.trim());const e=sp.check?sp.check(v):(v.some(x=>!x)?'اكتب كل القيم.':'');if(e){document.getElementById('er').textContent=e;return;}start(t,0,0,v);};return;}
   const btn='<button class="go" id="go" style="font:inherit;border:0;border-radius:999px;padding:9px 16px;font-weight:700;cursor:pointer">اشرح لي</button><small id="er" style="color:#b91c1c"></small>';
   const er=()=>document.getElementById('er'),v=id=>document.getElementById(id).value.trim();
   if(t==='vround'){
@@ -309,9 +317,9 @@ function tryBox(t){
     if((t==='vadd'||t==='vsub')&&(a>99999||b>99999)){er().textContent='اكتب أعداداً حتى 99999.';return;}
     start(t,a,b);};
 }
-const t0=['vsub','vmul','vround','vfadd','vfsub','vfmul'].includes(q.get('t'))?q.get('t'):'vadd';
+const t0=(['vsub','vmul','vround','vfadd','vfsub','vfmul'].includes(q.get('t'))||TPL[q.get('t')])?q.get('t'):'vadd';
 tryBox(t0);
-{const isF=t0.startsWith('vf');start(t0,isF?(q.get('a')||'1/2'):Math.max(0,parseInt(q.get('a')||'47',10)),isF?(q.get('b')||'1/3'):Math.max(0,parseInt(q.get('b')||'38',10)));}
+if(TPL[t0]){start(t0,0,0,(q.get('p')||TPL[t0].def||'').split(',').map(x=>x.trim()));}else{const isF=t0.startsWith('vf');start(t0,isF?(q.get('a')||'1/2'):Math.max(0,parseInt(q.get('a')||'47',10)),isF?(q.get('b')||'1/3'):Math.max(0,parseInt(q.get('b')||'38',10)));}
 // لا نبدأ الصوت تلقائياً داخل صفحة قبل أن يضغط الطالب؛ نوقف التشغيل التلقائي حتى أول نقرة
 playing=false;clearT();hush();bPlay.textContent='▶ ابدأ الشرح';
 bPlay.onclick=(function(old){return function(){if(bPlay.textContent.startsWith('▶ ابدأ')){playing=true;bPlay.textContent='⏸ إيقاف مؤقت';play(0);bPlay.onclick=old;return;}old();};})(bPlay.onclick);
