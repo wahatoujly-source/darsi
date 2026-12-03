@@ -30,6 +30,7 @@ text{font-family:"Segoe UI",Tahoma,Arial,sans-serif;text-anchor:middle;direction
 <div class="try" id="try"></div>
 </div>
 <script src="board-t.js"></script>
+<script src="../frac.js"></script>
 <script>
 const NS='http://www.w3.org/2000/svg',svg=document.getElementById('bd');
 const NAMES=['الآحاد','العشرات','المئات','الآلاف','عشرات الآلاف'];
@@ -51,7 +52,18 @@ function bidi(s){s=String(s);const tk=s.split(/(\s+)/),isW=t=>/[\u0621-\u064A]{2
   const flush=()=>{if(run){const tail=(run.match(/\s+$/)||[''])[0];out+='\u202D'+run.slice(0,run.length-tail.length)+'\u202C'+tail;run='';}};
   tk.forEach(t=>{if(isW(t)){flush();out+=t;}else if(/^\s+$/.test(t)&&!run)out+=t;else run+=t;});flush();return out;}
 function mk(tag,at,inst,fade){const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);if(!inst){e.style.opacity=0;e.classList.add('fade');svg.appendChild(e);void e.getBoundingClientRect();e.style.opacity=1;}else svg.appendChild(e);return e;}
-function T(x,y,s,o,inst){o=o||{};const e=mk('text',{x,y,'font-size':o.size||88,fill:o.fill||CH,'font-weight':o.bold?800:600},inst);e.textContent=bidi(s);e._m={x,y,size:o.size||88};return e;}
+function T(x,y,s,o,inst){o=o||{};s=String(s);
+  if(/\d+\/\d+/.test(s)&&!/[\u0621-\u064A]{2,}/.test(s)){
+    const size=o.size||88,fs=size*0.78,cw=size*0.58,fill=o.fill||CH,parts=s.split(/(\d+\/\d+)/).filter(z=>z!=='');
+    const ws=parts.map(z=>{const m=z.match(/^(\d+)\/(\d+)$/);return m?Math.max(m[1].length,m[2].length)*fs*0.58+size*0.34:Math.max(0,z.replace(/\s/g,'').length*cw+(z.match(/\s/g)||[]).length*size*0.28);});
+    const W=ws.reduce((a,c)=>a+c,0);let cx=x-W/2;const g=mk('g',{fill:fill,'font-weight':o.bold?800:600},inst),ax=y-size*0.3;
+    parts.forEach((z,i)=>{const w=ws[i],c=cx+w/2,m=z.match(/^(\d+)\/(\d+)$/);
+      const tx=(px,py,str,sz)=>{const t=document.createElementNS(NS,'text');t.setAttribute('x',px);t.setAttribute('y',py);t.setAttribute('font-size',sz);t.textContent='\u202D'+str+'\u202C';g.appendChild(t);};
+      if(m){tx(c,ax-fs*0.2,m[1],fs);tx(c,ax+fs*0.8,m[2],fs);const l=document.createElementNS(NS,'line');l.setAttribute('x1',c-w/2+size*0.08);l.setAttribute('x2',c+w/2-size*0.08);l.setAttribute('y1',ax);l.setAttribute('y2',ax);l.setAttribute('stroke',fill);l.setAttribute('stroke-width',Math.max(3,size*0.06));l.setAttribute('stroke-linecap','round');g.appendChild(l);}
+      else if(z.trim())tx(c,y,z.trim(),size);
+      cx+=w;});
+    g._m={x,y,size};return g;}
+  const e=mk('text',{x,y,'font-size':o.size||88,fill:o.fill||CH,'font-weight':o.bold?800:600},inst);e.textContent=bidi(s);e._m={x,y,size:o.size||88};return e;}
 function L(x1,y1,x2,y2,o,inst){o=o||{};const e=mk('line',{x1,y1,x2,y2,stroke:o.stroke||CH,'stroke-width':o.w||6,'stroke-linecap':'round'},true);
   if(!inst){const len=Math.hypot(x2-x1,y2-y1);e.style.strokeDasharray=len;e.style.strokeDashoffset=len;void e.getBoundingClientRect();e.style.transition='stroke-dashoffset .6s ease';e.style.strokeDashoffset=0;}return e;}
 function R(x,y,w,h,o,inst){o=o||{};return mk('rect',{x,y,width:w,height:h,rx:14,fill:o.fill||'none',stroke:o.stroke||'none','stroke-width':o.w||4,opacity:o.op||1},inst);}

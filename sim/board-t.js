@@ -13,11 +13,11 @@ function polySay(ts){let o='';ts.forEach(([c,sym])=>{const t=term(c,sym);if(!t)r
 function cx(a,v){return a===1?v:a===-1?MN+v:a+v;}
 /* لوحة أسطر: rows = [{m:'المعادلة', s:'النطق', n:'ملاحظة صغيرة', c:'g|y|p', opt:1}] */
 function LN(rows,keep){
-  const N=rows.length,gap=N>6?Math.floor(560/N):92,sc=[];S={};Y=Object.assign({},Y0);VH=Math.max(540,70+N*gap+40);
+  const N=rows.length,hasF=rows.some(r=>/\d+\/\d+/.test(String(r.m))),gap=Math.max(N>6?Math.floor(560/N):92,hasF?110:0),sc=[];S={};Y=Object.assign({},Y0);VH=Math.max(540,70+N*gap+40);
   rows.forEach((r,i)=>{
     const y=70+i*gap+gap*0.55;
     sc.push(SC([{t:r.s,opt:r.opt,ops:[[0,j=>{const size=Math.min(58,Math.floor(740/(Math.max(String(r.m).length,1)*0.56)));
-      T(400,y,r.m,{size,fill:r.c==='g'?GRN:r.c==='y'?YEL:r.c==='p'?PINK:CH,bold:r.c?1:0},j);if(r.n)T(400,y+gap*0.36,r.n,{size:23,fill:YEL},j);}]]}]));});
+      T(400,y,r.m,{size,fill:r.c==='g'?GRN:r.c==='y'?YEL:r.c==='p'?PINK:CH,bold:r.c?1:0},j);if(r.n)T(400,y+gap*(hasF?0.47:0.36),r.n,{size:23,fill:YEL},j);}]]}]));});
   return sc;
 }
 const nump=v=>{const x=parseFloat(v);return isFinite(x)?x:NaN;};
