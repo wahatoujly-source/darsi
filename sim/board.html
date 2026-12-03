@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>السبورة</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#fff;font-family:Alexandria,Tahoma,Arial,sans-serif;color:#1f2937}
+.wrap{padding:8px 10px 14px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px}
+.hd b{font-size:17px}.hd span{font-size:14px;color:#6b7280}
+#bd{width:100%;height:auto;display:block;border-radius:16px;background:#14403a;box-shadow:0 0 0 6px #8b5a2b}
+.cap{background:#fff7db;border:2px solid #f2b705;border-radius:14px;padding:10px 14px;font-size:17px;line-height:1.8;min-height:70px;margin-top:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.row button,.row select{font:inherit;border:0;border-radius:999px;padding:9px 16px;font-size:15px;font-weight:700;cursor:pointer;background:#e5e7eb;color:#111}
+.row button.hot{background:#ea580c;color:#fff}.row button.say{background:#7c3aed;color:#fff}.row button.go{background:#16a34a;color:#fff}
+.try{background:#eef2ff;border:2px dashed #6366f1;border-radius:14px;padding:10px 12px;margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:15px}
+.try input{font:inherit;width:96px;padding:8px;border:2px solid #c7d2fe;border-radius:10px;text-align:center;direction:ltr}
+.prog{height:8px;border-radius:99px;background:#e5e7eb;overflow:hidden;margin-top:8px}.prog i{display:block;height:100%;width:0;background:#16a34a;transition:width .3s}
+text{font-family:"Segoe UI",Tahoma,Arial,sans-serif;text-anchor:middle;direction:ltr}
+.fade{transition:opacity .5s}
+</style></head><body>
+<div class="wrap">
+<div class="hd"><b id="ttl">السبورة</b><span id="stp"></span></div>
+<svg id="bd" viewBox="0 0 800 540" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="prog"><i id="pg"></i></div>
+<div class="cap" id="cap"></div>
+<div class="row">
+ <button id="bRe">⏮ من البداية</button><button id="bPlay" class="hot">⏸ إيقاف مؤقت</button><button id="bNext">⏭ الخطوة التالية</button>
+ <button id="bMute" class="say">🔊 الصوت: يعمل</button>
+ <select id="sp"><option value="0.75">بطيء</option><option value="1" selected>عادي</option><option value="1.5">سريع</option></select>
+</div>
+<div class="try" id="try"></div>
+</div>
+<script>
+const NS='http://www.w3.org/2000/svg',svg=document.getElementById('bd');
+const NAMES=['الآحاد','العشرات','المئات','الآلاف','عشرات الآلاف'];
+const CH='#f5f5f0',YEL='#ffd166',PINK='#ff8fa3',GRN='#7bed9f';
+const q=new URLSearchParams(location.search);
+let scenes=[],cur=0,playing=true,speed=1,muted=false,timers=[],adv=null,S={},Z={};
+
+/* ---------- الصوت عبر المنصة (أو متصفح مستقل) ---------- */
+function say(t){if(muted)return;if(parent!==window)parent.postMessage({sim:'say',text:t},'*');else if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ar';speechSynthesis.speak(u);}}
+function hush(){if(parent!==window)parent.postMessage({sim:'stop'},'*');else window.speechSynthesis&&speechSynthesis.cancel();}
+
+/* ---------- أدوات الرسم ---------- */
+function mk(tag,at,inst,fade){const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);if(!inst){e.style.opacity=0;e.classList.add('fade');svg.appendChild(e);void e.getBoundingClientRect();e.style.opacity=1;}else svg.appendChild(e);return e;}
+function T(x,y,s,o,inst){o=o||{};const e=mk('text',{x,y,'font-size':o.size||88,fill:o.fill||CH,'font-weight':o.bold?800:600},inst);e.textContent=s;e._m={x,y,size:o.size||88};return e;}
+function L(x1,y1,x2,y2,o,inst){o=o||{};const e=mk('line',{x1,y1,x2,y2,stroke:o.stroke||CH,'stroke-width':o.w||6,'stroke-linecap':'round'},true);
+  if(!inst){const len=Math.hypot(x2-x1,y2-y1);e.style.strokeDasharray=len;e.style.strokeDashoffset=len;void e.getBoundingClientRect();e.style.transition='stroke-dashoffset .6s ease';e.style.strokeDashoffset=0;}return e;}
+function R(x,y,w,h,o,inst){o=o||{};return mk('rect',{x,y,width:w,height:h,rx:14,fill:o.fill||'none',stroke:o.stroke||'none','stroke-width':o.w||4,opacity:o.op||1},inst);}
+function strike(e,inst){const m=e._m;return L(m.x-m.size*0.42,m.y-m.size*0.3,m.x+m.size*0.42,m.y-m.size*0.3,{stroke:PINK,w:Math.max(4,m.size/14)},inst);}
+
+/* ---------- هندسة اللوحة ---------- */
+const colX=i=>620-110*i;
+const Y={lab:60,bor:170,A:275,B:375,line:412,res:515};
+function frame(n,op,inst){ // عناوين الخانات + الخط + العملية
+  const out=[];for(let i=0;i<n;i++)out.push(T(colX(i),Y.lab,NAMES[i]||'',{size:22,fill:'#9fd3c7'},inst));
+  out.push(T(45,Y.B,op,{size:80,fill:YEL},inst));out.push(L(30,Y.line,660,Y.line,{w:7},inst));return out;
+}
+function hl(i,inst){if(S.hl)S.hl.remove();S.hl=R(colX(i)-52,Y.lab+20,104,Y.res-Y.lab-20+30,{fill:'#fff6',stroke:YEL,w:3,op:.35},inst);svg.insertBefore(S.hl,svg.firstChild);}
+function digs(n){return[...String(n)].reverse().map(Number);}
+function nm(i){return NAMES[i]||'المرتبة التالية';}
+
+/* ---------- قالب الجمع الرأسي: الحساب كله بالكود ---------- */
+function buildAdd(a,b){
+  const A=digs(a),B=digs(b),n=Math.max(A.length,B.length),sc=[];
+  S={};const cell=[];
+  sc.push({say:`لنجمع ${a} و ${b}. نكتب العددين أحدهما تحت الآخر، الآحاد تحت الآحاد، والعشرات تحت العشرات، ثم نبدأ الجمع دائماً من اليمين، من الآحاد.`,
+    ops:[[0,i=>frame(n,'+',i)],[500,i=>{A.forEach((d,k)=>T(colX(k),Y.A,d,{},i));}],[1400,i=>{B.forEach((d,k)=>T(colX(k),Y.B,d,{},i));}]]});
+  let c=0;
+  for(let i=0;i<n;i++){
+    const parts=[];if(i<A.length)parts.push(A[i]);if(i<B.length)parts.push(B[i]);
+    const s=parts.reduce((x,y)=>x+y,0)+c,cin=c;
+    let expr=parts.join(' + ');if(cin)expr+=(expr?' + ':'')+cin+' (المحمول)';
+    let t=parts.length+(cin?1:0)>1?`نجمع ${nm(i)}: ${expr} = ${s}.`:`ننزل ${s} كما هو في ${nm(i)}.`;
+    c=s>=10?1:0;
+    t+=s>=10?` ${s} أكبر من 9، فنكتب ${s%10} تحت الخط ونحمل 1 إلى ${nm(i+1)}.`:` نكتب ${s} تحت الخط.`;
+    const ops=[[0,j=>hl(i,j)],[900,j=>T(colX(i),Y.res,s%10,{fill:GRN,bold:1},j)]];
+    if(c)ops.push([1700,j=>T(colX(i+1),Y.bor,'1',{size:46,fill:YEL,bold:1},j)]);
+    sc.push({say:t,ops});
+  }
+  if(c){sc.push({say:`بقي معنا المحمول 1، فننزله كما هو إلى خانة ${nm(n)}.`,ops:[[0,j=>hl(n,j)],[800,j=>T(colX(n),Y.res,'1',{fill:GRN,bold:1},j)]]});}
+  const sum=a+b;
+  sc.push({say:`إذن ${a} + ${b} = ${sum}. راجع الخطوات مرة أخرى إن أحببت، أو جرّب أرقامك أنت بالأسفل.`,
+    ops:[[0,j=>{if(S.hl){S.hl.remove();S.hl=null;}}],[200,j=>R(colX(String(sum).length-1)-60,Y.res-95,110*String(sum).length+10,120,{stroke:GRN,w:5},j)]]});
+  return sc;
+}
+
+/* ---------- قالب الطرح الرأسي مع الاستلاف ---------- */
+function buildSub(a,b){
+  const A=digs(a),B=digs(b),n=A.length,sc=[],t=A.slice();
+  S={};S.cell=[];
+  const setTop=(i,v,j)=>{const old=S.cell[i];strike(old,j);const e=T(colX(i),Y.bor+(old._m.y===Y.A?0:0),v,{size:46,fill:YEL,bold:1},j);e._m.y=Y.bor;S.cell[i]=e;};
+  sc.push({say:`لنطرح ${b} من ${a}. نكتب العدد الأكبر في الأعلى والأصغر تحته، الآحاد تحت الآحاد، ثم نبدأ من اليمين.`,
+    ops:[[0,i=>frame(n,'−',i)],[500,i=>{A.forEach((d,k)=>{S.cell[k]=T(colX(k),Y.A,d,{},i);});}],[1400,i=>{B.forEach((d,k)=>T(colX(k),Y.B,d,{},i));}]]});
+  for(let i=0;i<n;i++){
+    const bi=i<B.length?B[i]:0;
+    if(t[i]<bi){
+      let j=i+1;while(j<n&&t[j]===0)j++;
+      const zeros=j-i-1,old=t[j],oldI=t[i];
+      const chain=[];t[j]-=1;chain.push([j,t[j]]);
+      for(let k=j-1;k>i;k--){t[k]=9;chain.push([k,9]);}
+      t[i]+=10;chain.push([i,t[i]]);
+      let txt=`في ${nm(i)} لا نستطيع طرح ${bi} من ${oldI} لأنه أصغر. فنستلف عشرة من ${nm(j)}: ${old} تصبح ${old-1}.`;
+      if(zeros>0)txt+=` والخانات الصفرية بينهما تصبح 9 في كل منها.`;
+      txt+=` ويصير في ${nm(i)} الرقم ${t[i]}.`;
+      sc.push({say:txt,ops:[[0,x=>hl(i,x)],...chain.map(([k,v],m)=>[800+m*900,x=>setTop(k,v,x)])]});
+    }
+    const d=t[i]-bi;
+    const t2=i<B.length?`نطرح ${nm(i)}: ${t[i]} − ${bi} = ${d}. نكتب ${d} تحت الخط.`:`لا يوجد ما نطرحه هنا، فننزل ${t[i]} كما هو.`;
+    sc.push({say:t2,ops:[[0,x=>hl(i,x)],[800,x=>T(colX(i),Y.res,d,{fill:GRN,bold:1},x)]]});
+  }
+  const df=a-b;
+  sc.push({say:`إذن ${a} − ${b} = ${df}. وللتأكد نجمع الناتج مع المطروح: ${df} + ${b} = ${a}، وهذا يساوي العدد الأصلي، فالحل صحيح.`,
+    ops:[[0,j=>{if(S.hl){S.hl.remove();S.hl=null;}}],[200,j=>R(colX(n-1)-60,Y.res-95,110*n+10,120,{stroke:GRN,w:5},j)]]});
+  return sc;
+}
+
+/* ---------- المحرك ---------- */
+const cap=document.getElementById('cap'),stp=document.getElementById('stp'),pg=document.getElementById('pg'),bPlay=document.getElementById('bPlay');
+function clearT(){timers.forEach(clearTimeout);timers=[];clearTimeout(adv);adv=null;}
+function renderTo(i){svg.innerHTML='';S.hl=null;S.cell=[];for(let k=0;k<i;k++)scenes[k].ops.forEach(o=>o[1](true));}
+function play(i){
+  clearT();cur=i;renderTo(i);const sc=scenes[i];
+  cap.textContent=sc.say;stp.textContent=`الخطوة ${i+1} من ${scenes.length}`;pg.style.width=((i+1)/scenes.length*100)+'%';
+  if(!muted)say(sc.say);
+  sc.ops.forEach(o=>timers.push(setTimeout(()=>o[1](false),o[0]/speed)));
+  const dur=Math.max(sc.ops.reduce((m,o)=>Math.max(m,o[0]),0)+900,1200+sc.say.length*68)/speed;
+  if(playing)adv=setTimeout(()=>{if(i<scenes.length-1)play(i+1);else finish();},dur);
+}
+function finish(){playing=false;bPlay.textContent='🔁 أعد الشرح';if(parent!==window)parent.postMessage({sim:'done'},'*');}
+function build(t,a,b){
+  if(t==='vsub'&&a>=b)return buildSub(a,b);return buildAdd(a,b);
+}
+function start(t,a,b){
+  hush();clearT();Z={t,a,b};
+  scenes=build(t,a,b);
+  document.getElementById('ttl').textContent=(t==='vsub'?`الطرح: ${a} − ${b}`:`الجمع: ${a} + ${b}`);
+  playing=true;bPlay.textContent='⏸ إيقاف مؤقت';play(0);
+}
+document.getElementById('bRe').onclick=()=>{playing=true;bPlay.textContent='⏸ إيقاف مؤقت';play(0);};
+bPlay.onclick=()=>{
+  if(bPlay.textContent.startsWith('🔁')){playing=true;bPlay.textContent='⏸ إيقاف مؤقت';play(0);return;}
+  if(playing){playing=false;clearTimeout(adv);hush();bPlay.textContent='▶ تابع';}
+  else{playing=true;bPlay.textContent='⏸ إيقاف مؤقت';play(cur);}
+};
+document.getElementById('bNext').onclick=()=>{const was=playing;if(cur<scenes.length-1){playing=was;play(cur+1);}};
+document.getElementById('bMute').onclick=e=>{muted=!muted;e.target.textContent=muted?'🔇 الصوت: متوقف':'🔊 الصوت: يعمل';if(muted)hush();else say(scenes[cur].say);};
+document.getElementById('sp').onchange=e=>{speed=+e.target.value;};
+
+/* ---------- جرّب أرقامك ---------- */
+const tr=document.getElementById('try');
+function tryBox(t){
+  const lim=t==='vsub'?'من 0 إلى 9999':'من 0 إلى 9999';
+  tr.innerHTML=`<span>✏️ جرّب أرقامك:</span><input id="ia" inputmode="numeric" maxlength="4" placeholder="العدد الأول"><b>${t==='vsub'?'−':'+'}</b><input id="ib" inputmode="numeric" maxlength="4" placeholder="العدد الثاني"><button class="go" id="go" style="font:inherit;border:0;border-radius:999px;padding:9px 16px;font-weight:700;cursor:pointer">اشرح لي</button><small id="er" style="color:#b91c1c"></small>`;
+  document.getElementById('go').onclick=()=>{
+    let a=parseInt(document.getElementById('ia').value,10),b=parseInt(document.getElementById('ib').value,10);const er=document.getElementById('er');er.textContent='';
+    if(!isFinite(a)||!isFinite(b)){er.textContent='اكتب عددين.';return;}
+    if(t==='vsub'&&a<b){er.textContent='في الطرح يجب أن يكون العدد الأول هو الأكبر.';return;}
+    start(t,a,b);};
+}
+const t0=q.get('t')==='vsub'?'vsub':'vadd';
+tryBox(t0);
+start(t0,Math.max(0,parseInt(q.get('a')||'47',10)),Math.max(0,parseInt(q.get('b')||'38',10)));
+// لا نبدأ الصوت تلقائياً داخل صفحة قبل أن يضغط الطالب؛ نوقف التشغيل التلقائي حتى أول نقرة
+playing=false;clearT();hush();bPlay.textContent='▶ ابدأ الشرح';
+bPlay.onclick=(function(old){return function(){if(bPlay.textContent.startsWith('▶ ابدأ')){playing=true;bPlay.textContent='⏸ إيقاف مؤقت';play(0);bPlay.onclick=old;return;}old();};})(bPlay.onclick);
+renderTo(0);
+</script>
+</body></html>
