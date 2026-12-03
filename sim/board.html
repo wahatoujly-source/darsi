@@ -54,7 +54,7 @@ function strike(e,inst){const m=e._m;return L(m.x-m.size*0.42,m.y-m.size*0.3,m.x
 
 /* ---------- هندسة اللوحة ---------- */
 const colX=i=>620-110*i;
-const Y={lab:60,bor:170,A:275,B:375,line:412,res:515};
+const Y0={lab:60,bor:170,A:275,B:375,line:412,res:515};let Y=Object.assign({},Y0),VH=540;
 function frame(n,op,inst){ // عناوين الخانات + الخط + العملية
   const out=[];for(let i=0;i<n;i++)out.push(T(colX(i),Y.lab,NAMES[i]||'',{size:22,fill:'#9fd3c7'},inst));
   out.push(T(45,Y.B,op,{size:80,fill:YEL},inst));out.push(L(30,Y.line,660,Y.line,{w:7},inst));return out;
@@ -132,10 +132,65 @@ function buildSub(a,b){
   return sc;
 }
 
+
+/* ---------- قالب الضرب الرأسي (رقم واحد، أو ضرب طويل بمضروب فيه من رقمين فأكثر) ---------- */
+const ORD=['الآحاد','العشرات','المئات','الآلاف'];
+function box(key,cx,cy,w,h,c,j){if(S[key]){S[key].remove();S[key]=null;}if(c!==null)S[key]=R(cx-w/2,cy-h/2,w,h,{stroke:c||YEL,w:4},j);}
+function buildMul(a,b){
+  const A=digs(a),B=digs(b),n=A.length,m=B.length,sc=[];S={};
+  const long=m>1,prod=a*b,cols=String(prod).length;
+  if(long){Y={lab:50,bor:128,A:212,B:302,line:338,res:0};}else Y=Object.assign({},Y0);
+  const P=k=>long?440+95*k:Y.res;
+  if(long){Y.line2=P(m-1)+38;Y.res=P(m-1)+112;VH=Y.res+50;}else VH=540;
+  const frameM=j=>{const o=[];for(let i=0;i<cols;i++)o.push(T(colX(i),Y.lab,NAMES[i]||'',{size:22,fill:'#9fd3c7'},j));o.push(T(45,Y.B,'×',{size:80,fill:YEL},j));o.push(L(30,Y.line,660,Y.line,{w:7},j));if(long)o.push(L(30,Y.line2,660,Y.line2,{w:7},j));};
+  sc.push(SC([{t:`لنضرب ${a} في ${b}. نكتب ${a} في الأعلى، و${b} تحته، الآحاد تحت الآحاد.`,ops:[[0,j=>frameM(j)],[500,j=>A.forEach((d,k)=>T(colX(k),Y.A,d,{},j))],[1300,j=>B.forEach((d,k)=>T(colX(k),Y.B,d,{},j))]]},
+    {t:long?`في الضرب الطويل نضرب العدد الأول في كل رقم من رقمي العدد الثاني على حدة، ثم نجمع النتائج.`:`ونبدأ الضرب من اليمين، من الآحاد.`,ops:[]}]));
+  const parts=[];
+  for(let k=0;k<m;k++){
+    const d=B[k],segs=[];
+    const intro=k===0?(long?`أولاً: نضرب ${a} في رقم الآحاد في ${b}، وهو ${d}.`:`نضرب كل رقم من ${a} في ${d}.`)
+      :`ثانياً: نضرب ${a} في رقم ${ORD[k]} في ${b}، وهو ${d}، أي ${d*10**k}. ولذلك نكتب ${k===1?'صفراً':'صفرين'} في ${k===1?'خانة الآحاد':'خانتي الآحاد والعشرات'} أولاً.`;
+    segs.push({t:intro,ops:[[0,j=>{(S.car||[]).forEach(e=>e.remove());S.car=[];box('ah',0,0,0,0,null,true);box('bh',colX(k),Y.B-30,86,100,YEL,j);}],
+      ...(k>0?[[900,j=>{for(let z=0;z<k;z++)T(colX(z),P(k),0,{fill:PINK,bold:1},j);}]]:[])]});
+    let c=0;
+    for(let i=0;i<n;i++){
+      const pr=A[i]*d+c,cin=c;c=Math.floor(pr/10);const dg=pr%10,col=i+k;
+      segs.push({t:`${A[i]} في ${d}${cin?` زائد ${cin} المحمول`:''}`,ops:[[0,j=>box('ah',colX(i),Y.A-30,86,100,PINK,j)]]});
+      if(!c)segs.push({t:`يساوي ${pr}. نكتب ${pr} تحت الخط.`,ops:[[0,j=>T(colX(col),P(k),dg,{fill:GRN,bold:1},j)]]});
+      else{
+        segs.push({t:`يساوي ${pr}.`,ops:[[0,j=>{if(!j)S.tmp=T(colX(col),P(k),pr,{fill:YEL,bold:1},false);}]]});
+        segs.push({t:`${pr} أكبر من 9، فنكتب ${dg} ونحمل ${c} إلى ${nm(i+1)}.`,minMs:3200,ops:[[1500,j=>{if(S.tmp){S.tmp.remove();S.tmp=null;}
+          T(colX(col),P(k),dg,{fill:GRN,bold:1},j);
+          const one=T(colX(col),P(k)-20,String(c),{size:46,fill:YEL,bold:1},true);S.car.push(one);
+          if(j){one.setAttribute('x',colX(i+1));one.setAttribute('y',Y.bor);}
+          else{one.style.transition='transform 1.4s ease';void one.getBoundingClientRect();one.style.transform='translate('+(colX(i+1)-colX(col))+'px,'+(Y.bor-(P(k)-20))+'px)';}}]]});
+      }
+    }
+    if(c)segs.push({t:`بقي المحمول ${c}، فننزله كما هو.`,ops:[[0,j=>box('ah',colX(n),Y.bor,70,70,PINK,j)],[900,j=>T(colX(n+k),P(k),c,{fill:GRN,bold:1},j)]]});
+    segs.push({t:`ناتج ضرب ${a} في ${d}${k?' ('+d*10**k+')':''} هو ${a*d*10**k}.`,ops:[[0,j=>{box('ah',0,0,0,0,null,true);box('bh',0,0,0,0,null,true);(S.car||[]).forEach(e=>e.remove());S.car=[];}]]});
+    sc.push(SC(segs));parts.push(a*d*10**k);
+  }
+  if(long){
+    const D=parts.map(v=>digs(v));let c=0;
+    sc.push(SC([{t:`الآن نجمع الناتجين: ${parts.join(' + ')}، بالطريقة نفسها، من اليمين.`,ops:[]}]));
+    for(let j=0;j<cols;j++){
+      const ds=D.map(x=>j<x.length?x[j]:0),sm=ds.reduce((x,y)=>x+y,0)+c,cin=c;c=Math.floor(sm/10);
+      const expr=ds.join(' + ')+(cin?` + ${cin} (المحمول)`:'');const segs=[];
+      segs.push({t:`نجمع ${nm(j)}: ${expr}`,ops:[[0,x=>hl(j,x)]]});
+      if(!c)segs.push({t:`يساوي ${sm}. نكتب ${sm} تحت الخط.`,ops:[[0,x=>T(colX(j),Y.res,sm,{fill:GRN,bold:1},x)]]});
+      else segs.push({t:`يساوي ${sm}. نكتب ${sm%10} ونحمل ${c}.`,ops:[[600,x=>T(colX(j),Y.res,sm%10,{fill:GRN,bold:1},x)],[1200,x=>{const e=T(colX(j+1),P(0)-72,String(c),{size:34,fill:YEL,bold:1},x);S.car.push(e);}]]});
+      if(sm===0&&j>=cols)continue;sc.push(SC(segs));
+    }
+  }
+  sc.push(SC([{t:`إذن ${a} × ${b} = ${prod}.`,ops:[[0,j=>{if(S.hl){S.hl.remove();S.hl=null;}}],[200,j=>R(colX(cols-1)-60,Y.res-95,110*cols+10,120,{stroke:GRN,w:5},j)]]},
+    {t:`وللتأكد يمكنك تقدير الناتج بالتقريب، ثم جرّب أرقامك أنت بالأسفل.`,ops:[]}]));
+  return sc;
+}
+
 /* ---------- المحرك ---------- */
 const cap=document.getElementById('cap'),stp=document.getElementById('stp'),pg=document.getElementById('pg'),bPlay=document.getElementById('bPlay');
 function clearT(){timers.forEach(clearTimeout);timers=[];clearTimeout(adv);adv=null;}
-function renderTo(i){svg.innerHTML='';S.hl=null;S.cell=[];S.tmp=null;for(let k=0;k<i;k++)scenes[k].segs.forEach(g=>g.ops.forEach(o=>o[1](true)));}
+function renderTo(i){svg.innerHTML='';S.hl=null;S.cell=[];S.tmp=null;S.bh=null;S.ah=null;S.car=[];for(let k=0;k<i;k++)scenes[k].segs.forEach(g=>g.ops.forEach(o=>o[1](true)));}
 function play(i){clearT();cur=i;segI=0;renderTo(i);const sc=scenes[i];
   cap.textContent=sc.say;stp.textContent=`الخطوة ${i+1} من ${scenes.length}`;pg.style.width=((i+1)/scenes.length*100)+'%';seg(0);}
 function seg(k){
@@ -149,12 +204,12 @@ function seg(k){
 }
 function finish(){playing=false;bPlay.textContent='🔁 أعد الشرح';if(parent!==window)parent.postMessage({sim:'done'},'*');}
 function build(t,a,b){
-  if(t==='vsub'&&a>=b)return buildSub(a,b);return buildAdd(a,b);
+  if(t==='vmul')return buildMul(a,b);if(t==='vsub'&&a>=b)return buildSub(a,b);return buildAdd(a,b);
 }
 function start(t,a,b){
-  hush();clearT();Z={t,a,b};
-  scenes=build(t,a,b);
-  document.getElementById('ttl').textContent=(t==='vsub'?`الطرح: ${a} − ${b}`:`الجمع: ${a} + ${b}`);
+  hush();clearT();Z={t,a,b};Y=Object.assign({},Y0);VH=540;
+  scenes=build(t,a,b);svg.setAttribute('viewBox','0 0 800 '+VH);
+  document.getElementById('ttl').textContent=(t==='vmul'?`الضرب: ${a} × ${b}`:t==='vsub'?`الطرح: ${a} − ${b}`:`الجمع: ${a} + ${b}`);
   playing=true;bPlay.textContent='⏸ إيقاف مؤقت';play(0);
 }
 document.getElementById('bRe').onclick=()=>{playing=true;bPlay.textContent='⏸ إيقاف مؤقت';play(0);};
@@ -171,14 +226,15 @@ document.getElementById('sp').onchange=e=>{speed=+e.target.value;};
 const tr=document.getElementById('try');
 function tryBox(t){
   const lim=t==='vsub'?'من 0 إلى 9999':'من 0 إلى 9999';
-  tr.innerHTML=`<span>✏️ جرّب أرقامك:</span><input id="ia" inputmode="numeric" maxlength="4" placeholder="العدد الأول"><b>${t==='vsub'?'−':'+'}</b><input id="ib" inputmode="numeric" maxlength="4" placeholder="العدد الثاني"><button class="go" id="go" style="font:inherit;border:0;border-radius:999px;padding:9px 16px;font-weight:700;cursor:pointer">اشرح لي</button><small id="er" style="color:#b91c1c"></small>`;
+  tr.innerHTML=`<span>✏️ جرّب أرقامك:</span><input id="ia" inputmode="numeric" maxlength="4" placeholder="العدد الأول"><b>${t==='vsub'?'−':t==='vmul'?'×':'+'}</b><input id="ib" inputmode="numeric" maxlength="4" placeholder="العدد الثاني"><button class="go" id="go" style="font:inherit;border:0;border-radius:999px;padding:9px 16px;font-weight:700;cursor:pointer">اشرح لي</button><small id="er" style="color:#b91c1c"></small>`;
   document.getElementById('go').onclick=()=>{
     let a=parseInt(document.getElementById('ia').value,10),b=parseInt(document.getElementById('ib').value,10);const er=document.getElementById('er');er.textContent='';
     if(!isFinite(a)||!isFinite(b)){er.textContent='اكتب عددين.';return;}
     if(t==='vsub'&&a<b){er.textContent='في الطرح يجب أن يكون العدد الأول هو الأكبر.';return;}
+    if(t==='vmul'&&(a<1||b<1||a>999||b>99)){er.textContent='اكتب عدداً حتى 999 وعدداً حتى 99.';return;}
     start(t,a,b);};
 }
-const t0=q.get('t')==='vsub'?'vsub':'vadd';
+const t0=['vsub','vmul'].includes(q.get('t'))?q.get('t'):'vadd';
 tryBox(t0);
 start(t0,Math.max(0,parseInt(q.get('a')||'47',10)),Math.max(0,parseInt(q.get('b')||'38',10)));
 // لا نبدأ الصوت تلقائياً داخل صفحة قبل أن يضغط الطالب؛ نوقف التشغيل التلقائي حتى أول نقرة
