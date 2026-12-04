@@ -3,7 +3,7 @@ var KF='Amiri,"Traditional Arabic",serif',KB=330,KD=26;
 function kT(x,y,s,size,col,j,dim){const t=T(x,y,s,{size,fill:col,bold:1},j);t.style.fontFamily=KF;if(dim)t.setAttribute('opacity',dim);return t;}
 function kPen(x0,y0,x1,y1,dur,j,b){if(j)return;const p=T(x0,y0,'✏️',{size:38},j);an(p,'x',x0+';'+x1,dur,{b:b||0});an(p,'y',y0+';'+y1,dur,{b:b||0});an(p,'opacity','1;1;0',dur+.5,{kt:'0;.9;1',b:b||0});}
 /* كتابة من اليمين إلى اليسار بكشف تدريجي للكلمة: a و b نسبتان من عرض الكلمة */
-function kRTL(x,y,txt,size,col,w,a,b,dur,j,K,dim){let k=K;if(!k){const id='kw'+Math.random().toString(36).slice(2,8),cp=SV(svg,'clipPath',{id}),R=x+w/2,r=SV(cp,'rect',{x:R,y:y-size*1.1,width:0,height:size*2});const t=kT(x,y,txt,size,col,j,dim);t.setAttribute('clip-path','url(#'+id+')');k={r,R,w,t};}
+function kRTL(x,y,txt,size,col,w,a,b,dur,j,K,dim){let k=K;if(k&&!k.r.isConnected)k=null;if(!k){const id='kw'+Math.random().toString(36).slice(2,8),cp=SV(svg,'clipPath',{id}),R=x+w/2,r=SV(cp,'rect',{x:R,y:y-size*1.1,width:0,height:size*2});const t=kT(x,y,txt,size,col,j,dim);t.setAttribute('clip-path','url(#'+id+')');k={r,R,w,t};}
   const R=k.R,xa=R-a*w,xb=R-b*w;
   if(j){k.r.setAttribute('x',xb);k.r.setAttribute('width',b*w);}else{an(k.r,'x',xa+';'+xb,dur);an(k.r,'width',(a*w)+';'+(b*w),dur);kPen(xa,y-size*.1,xb,y-size*.1,dur,j);}
   return k;}
