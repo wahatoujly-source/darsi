@@ -2817,7 +2817,7 @@ C.tapWords=(b,ctx)=>{
         el('button',{class:'btn ghost',text:'▶ اقرأ الجملة',onclick:()=>{stopAll();speakAr(it.s);}})),fb);};
   draw();return box;
 };
-C.sim=(b,ctx)=>{const f=el('iframe',{src:b.src,title:b.title||'شرح تفاعلي',loading:'lazy',style:'width:100%;border:0;border-radius:14px;background:#fff;height:'+(b.h||740)+'px'});
+C.sim=(b,ctx)=>{const f=el('iframe',{src:b.src,title:b.title||'شرح تفاعلي',loading:'lazy',allow:'microphone',style:'width:100%;border:0;border-radius:14px;background:#fff;height:'+(b.h||740)+'px'});
   const on=e=>{if(!f.isConnected){removeEventListener('message',on);return;}if(e.source!==f.contentWindow||!e.data)return;const d=e.data;if(d.sim==='say'&&d.text){stopAll();const sid=d.id,w=f.contentWindow;Promise.resolve(speakAr(String(d.text),{force:true})).then(()=>{try{w.postMessage({sim:'said',id:sid},'*');}catch(_){}});}else if(d.sim==='stop')stopAll();else if(d.sim==='done'&&ctx&&ctx.done)ctx.done();};
   addEventListener('message',on);return el('div',{class:'panel',style:'padding:6px'},f);};
 function render(block,ctx){const f=C[block.type];if(!f){const k='upd_'+block.type;let n=0;try{n=+sessionStorage.getItem(k)||0;sessionStorage.setItem(k,n+1);}catch(e){}if(n<1)setTimeout(()=>location.reload(),600);
