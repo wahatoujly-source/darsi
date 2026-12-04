@@ -9,12 +9,13 @@ function TE(x,y,s,o,j){s=String(s);return T(x,y,/[A-Za-z]/.test(s)&&!/[\u0600-\u
 var NLN={A:'ay',B:'bee',C:'see',D:'dee',E:'ee',F:'eff',G:'jee',H:'aitch',I:'eye',J:'jay',K:'kay',L:'el',M:'em',N:'en',O:'oh',P:'pee',Q:'cue',R:'are',S:'ess',T:'tee',U:'you',V:'vee',W:'double you',X:'ex',Y:'why',Z:'zed'};
 var NSND={s:'sss',m:'mmm',f:'fff',l:'lll',n:'nnn',r:'rrr',z:'zzz',v:'vvv',b:'buh',c:'kuh',d:'duh',g:'guh',h:'huh',j:'juh',k:'kuh',p:'puh',q:'kwuh',t:'tuh',w:'wuh',x:'ks',y:'yuh',a:'aah',e:'eh',i:'ih',o:'awh',u:'uh'};
 var NLAR={A:'إِيْ',B:'بِي',C:'سِي',D:'دِي',E:'إِي',F:'إِفْ',G:'جِي',H:'إِيتْشْ',I:'آي',J:'جَيْ',K:'كَيْ',L:'إِلْ',M:'إِمْ',N:'إِنْ',O:'أُو',P:'بِي',Q:'كْيُو',R:'آرْ',S:'إِسْ',T:'تِي',U:'يُو',V:'فِي',W:'دَبْلْيُو',X:'إِكْسْ',Y:'وَايْ',Z:'زِي'};
-var NSAR={s:'سْ',m:'مْ',f:'فْ',l:'لْ',n:'نْ',r:'رْ',z:'زْ',v:'فْ',b:'بْ',c:'كْ',d:'دْ',g:'غْ',h:'هْ',j:'جْ',k:'كْ',p:'بْ',q:'كْ',t:'تْ',w:'وْ',x:'كْسْ',y:'يْ',a:'أَ',e:'إِ',i:'إِ',o:'أُ',u:'أَ'};
-var NPAR={ee:'إِي',oo:'أُو',sh:'شْ',ch:'تْشْ',th:'ثْ',ng:'نْغْ',ai:'إِيْ',oa:'أُو',ie:'آي',or:'أُرْ',ou:'آو',qu:'كْوْ',oi:'أُويْ',ar:'آرْ',ow:'آو',er:'إِرْ'};
+var NSAR={s:'سْ',m:'مْ',f:'فْ',l:'لْ',n:'نْ',r:'رْ',z:'زْ',v:'فْ',b:'بْ',c:'كْ',d:'دْ',g:'غْ',h:'هْ',j:'جْ',k:'كْ',p:'بْ',q:'كْ',t:'تْ',w:'وْ',x:'كْسْ',y:'يْ',a:'أَهْ',e:'إِهْ',i:'إِهْ',o:'أُو',u:'أُهْ'};
+function nSd(x){return x.length===2&&x[1]==='ْ'?x+x:x;}
+var NPAR={ee:'إِي',oo:'أُو',sh:'شْشْ',ch:'تْشْ',th:'ثْثْ',ng:'نْغْ',ai:'إِيْ',oa:'أُو',ie:'آي',or:'أُرْ',ou:'آو',qu:'كْوْ',oi:'أُويْ',ar:'آرْ',ow:'آو',er:'إِرْ'};
 function nMic(j){if(j||svg.querySelector('.nmic'))return;const c=mk('circle',{cx:62,cy:478,r:32,fill:'#e03131',stroke:'#fff','stroke-width':4,class:'nmic'},false);c.style.cursor='pointer';const t=T(62,490,'🎤',{size:32,fill:CH},false);t.style.pointerEvents='none';const l=T(62,525,'سجّل صوتك',{size:16,fill:CH},false);l.style.pointerEvents='none';
  c.addEventListener('click',async()=>{try{if(!window.__nm)window.__nm=await navigator.mediaDevices.getUserMedia({audio:true});const mr=new MediaRecorder(window.__nm),ch=[];mr.ondataavailable=e=>ch.push(e.data);mr.onstop=()=>{c.setAttribute('fill','#2f9e44');const a=new Audio(URL.createObjectURL(new Blob(ch)));a.onended=()=>c.setAttribute('fill','#e03131');a.play();};c.setAttribute('fill','#ffd43b');mr.start();setTimeout(()=>{if(mr.state==='recording')mr.stop();},3500);}catch(e){}});}
 function nPause(ms,msg,sz){return{t:'',minMs:ms,ops:[[0,j=>{nMic(j);if(msg)T(400,515,msg,{size:sz||26,fill:SKY,bold:1},j);}]]};}
-function nRep(w,n,gap,first){const o=[];for(let i=0;i<n;i++){o.push({t:w,ops:i===0&&first?first:[],minMs:900});o.push(nPause(gap,i===0?'🎤 ردد معي':''));}return o;}
+function nRep(w,n,gap,first){return [{t:w,ops:first||[],minMs:900},nPause(gap,'🎤 ردد معي')];}
 function nLines(j){[[186,'#ffffff77',3,0],[240,'#ffffff44',2,1],[380,'#ffffffaa',4,0],[437,'#ffffff33',2,1]].forEach(([y,c,w,d])=>{const e=L(60,y,740,y,{stroke:c,w},j);if(d)e.setAttribute('stroke-dasharray','10 8');});}
 function nWriteSc(sp,H){const C=sp[2][0],l=sp[2][2]||sp[2][1];const lw=(sp[2].length>2?sp[2][2]:sp[2][1]),cap=sp[2][0];const asc='bdfhklt',des='gjpqy';
  const sm=des.includes(lw)?`ثم الحرف الصغير. جسمه قصير يصل إلى الخط المتقطع، وله ذيل ينزل تحت سطر القاعدة.`:asc.includes(lw)?`ثم الحرف الصغير. وهو طويل أيضاً، يصل إلى السطر العلوي.`:`ثم الحرف الصغير. وهو قصير، يصل إلى الخط المتقطع في الوسط، ويقف فوق سطر القاعدة.`;
@@ -22,10 +23,10 @@ function nWriteSc(sp,H){const C=sp[2][0],l=sp[2][2]||sp[2][1];const lw=(sp[2].le
   {t:sm,minMs:4500,ops:[[300,j=>nWrite(560,380,lw,270,GRN,2.4,j)]]},
   {t:'الآن اكتب معي في الهواء بإصبعك، أو على دفترك، على السطور.',minMs:7000,ops:[[0,j=>nMic(j)]]}]);}
 function nWords(ws,pre){const o=[];if(ws&&ws.length){o.push({t:pre,minMs:1200,ops:[]});ws.forEach(w=>{o.push({t:w,minMs:900,ops:[]});o.push(nPause(2400,''));});}return o;}
-function nLetter(sp,H,C){const pr=sp[2].split(' '),cap=pr[0],lw=pr[1]||cap.toLowerCase(),nm=NLAR[cap]||cap,sn=NSAR[lw]||lw,name=NLN[cap]||cap,snd=NSND[lw]||lw;
+function nLetter(sp,H,C){const pr=sp[2].split(' '),cap=pr[0],lw=pr[1]||cap.toLowerCase(),nm=NLAR[cap]||cap,sn=nSd(NSAR[lw]||lw),name=NLN[cap]||cap,snd=NSND[lw]||lw;
  const show=(lab)=>j=>{TE(250,350,cap,{size:240,fill:YEL,bold:1},j);TE(560,350,lw,{size:240,fill:GRN,bold:1},j);TE(400,470,lab,{size:36,fill:CH,bold:1},j);};
- const s1=SC([{t:'هذا هو حرف هذا الدرس. واسمه:',minMs:1800,ops:[H,[300,show('name · '+name)]]}].concat(nRep(nm,3,1800)));
- const s2=SC([{t:'وصوت هذا الحرف هو:',minMs:1600,ops:[H,[300,show('sound · '+snd)]]}].concat(nRep(sn,3,1800)).concat(nWords(sp[4],'كما في كلمة:')));
+ const s1=SC([{t:'هذا هو حرف هذا الدرس. واسمه:',minMs:1800,ops:[H,[300,show('name · '+name)]]}].concat(nRep(nm,1,3500)));
+ const s2=SC([{t:'وصوت هذا الحرف هو:',minMs:1600,ops:[H,[300,show('sound · '+snd)]]}].concat(nRep(sn,1,3500)).concat(nWords(sp[4],'كما في كلمة:')));
  return [s1,s2,nWriteSc([0,0,[cap,'',lw]],H)];}
 function nSc(sp,mt,tc){const C=SCOL(),ty=sp[0],title=sp[1]||mt,H=[0,j=>{CLR();ttl(title,j,tc);}];
  if(ty==='V'){const cd=sp[2],rep=sp[3],n=cd.length,cols=n<=3?n:n===4?2:3,rows=Math.ceil(n/cols),cw=n===4?300:240,rh=rows>1?200:300,ops=[H],ex=[],segs=[];
@@ -43,7 +44,7 @@ function nSc(sp,mt,tc){const C=SCOL(),ty=sp[0],title=sp[1]||mt,H=[0,j=>{CLR();tt
    ops.push([500+i*3000,j=>{[y-s,y-s*.5,y].forEach((yy,q)=>L(400-w/2,yy,400+w/2,yy,{stroke:q===1?'#ffffff33':'#ffffff66',w:q===1?2:3},j));nWrite(400,y,t,s,C[i%6],1.8,j);}]);});
   return SC([{t:ex.every(x=>x.length>2)?'اكتب معي بالقلم: '+ex.join('، ')+'.':'اكتب معي بالقلم على السطور.',ops,minMs:2500+n*3000}]);}
  if(ty==='A')return nLetter(sp,H,C);
- if(ty==='PH'){const ar=NPAR[sp[2]];return SC([{t:'وهذا الصوت هو:',minMs:1600,ops:[H,[300,j=>{TE(400,330,sp[2],{size:200,fill:YEL,bold:1},j);}]]}].concat(ar?nRep(ar,3,1800):[]).concat(nWords(sp[4],'كما في كلمة:')));}
+ if(ty==='PH'){const ar=NPAR[sp[2]];return SC([{t:'وهذا الصوت هو:',minMs:1600,ops:[H,[300,j=>{TE(400,330,sp[2],{size:200,fill:YEL,bold:1},j);}]]}].concat(ar?nRep(ar,1,3500):[]).concat(nWords(sp[4],'كما في كلمة:')));}
  if(ty==='G')return nGram(sp[2],H,C);
  return SC([{t:'',ops:[H],minMs:1500}]);}
 function nGram(k,H,C){const o=[H],R=(d,f)=>o.push([d,f]);
