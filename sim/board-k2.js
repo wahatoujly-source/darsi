@@ -32,14 +32,14 @@ function kGen(key){const D=KHL[key],lv=D.lv,C=SCOL(),col=C[(key.charCodeAt(1)+ke
   if(x.join&&!nj)S.push(SC([{t:x.join,minMs:6500,ops:[H,[200,j=>{kSheet(j,0);chips([{g:x.forms[1],n:'أول الكلمة',sz:130},{g:x.forms[2],n:'وسط الكلمة',sz:130}],270,j);}]]}]));
  });
  /* الكلمات */
- D.Wd.forEach((wd,wi)=>{const st={},w=wr(wd.b,wd.w,wd.W,170,2.4,0,st),nr=wd.f.length,dt=wd.b!==wd.w;
-  const sg=[{t:lv===1?`هيّا نكتب كلمة: ${wd.w}.`:`كلمة: ${wd.w}.`,minMs:lv===1?5000:3500,ops:[H,[200,j=>{kSheet(j,wi===0&&lv===1);w.ghost(j);st.k=kRTL(400,KB,wd.b,w.size,col,w.W,0,0,0,true);}]]}];
+ const U=D.u||'كلمة';D.Wd.forEach((wd,wi)=>{const st={},w=wr(wd.b,wd.w,wd.W,170,2.4,0,st),nr=wd.f.length,dt=wd.b!==wd.w;
+  const sg=[{t:lv===1?`هيّا نكتب ${U}: ${wd.w}.`:`${U}: ${wd.w}.`,minMs:lv===1?5000:3500,ops:[H,[200,j=>{kSheet(j,wi===0&&lv===1);w.ghost(j);st.k=kRTL(400,KB,wd.b,w.size,col,w.W,0,0,0,true);}]]}];
   if(lv<3){let prev=0;wd.f.forEach((f,ri)=>{sg.push({t:ri===0?(lv===1?'نبدأ من اليمين، ونكتب الجزء المتصل دون أن نرفع القلم.':'نكتب الجزء المتصل الأول.'):(lv===1?'ثم نرفع القلم، ونكتب الجزء التالي.':'ثم الجزء التالي.'),minMs:5200,ops:[w.stage(prev,f,2.2,200)]});prev=f;});
    if(dt)sg.push({t:lv===1?'ثم نضع النقط بعد أن تنتهي الكلمة.':'ثم النقط.',minMs:4200,ops:[w.dots(300)]});}
   else{let prev=0;const ops=[];wd.f.forEach((f,ri)=>{ops.push(w.stage(prev,f,1.6,400+ri*1900));prev=f;});if(dt)ops.push(w.dots(400+nr*1900+200));sg.push({t:'نكتب الكلمة من اليمين إلى اليسار، ثم نضع النقط.',minMs:2400+nr*1900,ops});}
-  sg.push(kPause(pm[1],lv===3?'✍️ اكتب كلمة «'+wd.w+'»':lv===2?'✍️ اكتب كلمة «'+wd.w+'» مرّتين':'✍️ اكتب كلمة «'+wd.w+'» ثلاث مرّات'));
+  sg.push(kPause(pm[1],lv===3?'✍️ اكتب '+U+' «'+wd.w+'»':lv===2?'✍️ اكتب '+U+' «'+wd.w+'» مرّتين':'✍️ اكتب '+U+' «'+wd.w+'» ثلاث مرّات'));
   S.push(SC(sg));});
  const nm=D.L.map(x=>x.name).join(' و');
- S.push(SC([{t:D.L.length?(lv===1?`أحسنت! تعلّمنا اليوم كتابة: ${nm}. وتذكّر أن النقط تأتي بعد أن تنتهي الكلمة.`:`أحسنت! تعلّمنا اليوم: ${nm}.`):'أحسنت! جملة جميلة: حروف متناسقة، ونقط وحركات في مكانها، ومسافات منتظمة بين الكلمات.',minMs:6000,ops:[H,[200,j=>{if(D.L.length)chips(D.L.map(x=>({g:x.forms[0],n:x.name})),270,j);else{lab(400,250,'✔ حروف متناسقة',YEL,38,j);lab(400,320,'✔ نقط وحركات في مكانها',GRN,38,j);lab(400,390,'✔ مسافات منتظمة',SKY,38,j);}}]]}]));
+ S.push(SC([{t:D.L.length?(lv===1?`أحسنت! تعلّمنا اليوم كتابة: ${nm}. وتذكّر أن النقط تأتي بعد أن تنتهي الكلمة.`:`أحسنت! تعلّمنا اليوم: ${nm}.`):(D.end||'أحسنت! جملة جميلة: حروف متناسقة، ونقط وحركات في مكانها، ومسافات منتظمة بين الكلمات.'),minMs:6000,ops:[H,[200,j=>{if(D.L.length)chips(D.L.map(x=>({g:x.forms[0],n:x.name})),270,j);else{lab(400,250,'✔ حروف متناسقة',YEL,38,j);lab(400,320,'✔ نقط وحركات في مكانها',GRN,38,j);lab(400,390,'✔ مسافات منتظمة',SKY,38,j);}}]]}]));
  return S;}
 if(window.KHL){Object.keys(KHL).forEach(k=>{KS[k]=()=>kGen(k);KHD[k]={t:KHL[k].t};});}
