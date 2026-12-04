@@ -6,6 +6,7 @@
 <link rel="preload" href="fonts/alexandria-arabic-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:"ArefRuqaa";font-weight:400;font-display:swap;src:url("fonts/aref-ruqaa-arabic-400-normal.woff2") format("woff2")}
 @font-face{font-family:"Amiri";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/amiri-arabic-400-normal.woff2") format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE80-FEFC}
 @font-face{font-family:"Amiri";font-style:normal;font-weight:700;font-display:swap;src:url("fonts/amiri-arabic-700-normal.woff2") format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE80-FEFC}
 @font-face{font-family:"Alexandria";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/alexandria-arabic-500-normal.woff2") format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC,U+200C-200F,U+25CC}
@@ -2194,7 +2195,7 @@ C.trace=(b,ctx)=>{
   const fam=lang==='en'?'"Baloo Bhaijaan 2","Comic Sans MS",system-ui,sans-serif':'"Amiri","Traditional Arabic","Times New Roman",serif';
   async function draw(){
     box.innerHTML='';const it=b.items[i],size=it.size||(it.t.replace(/[ً-ْـ]/g,'').length>1?(lang==='en'?150:130):(lang==='en'?220:200)),dy=it.dy||0;
-    const font=`700 ${size}px ${fam}`;try{await document.fonts.load(font,it.t);}catch(e){}
+    const font=it.font?`400 ${size}px "${it.font}",serif`:`700 ${size}px ${fam}`;try{await document.fonts.load(font,it.t);}catch(e){}
     const cv=el('canvas',{width:W*2,height:H*2,class:'tcv','aria-label':'لوحة تتبّع: '+plain(it.t)}),g=cv.getContext('2d');g.scale(2,2);
     const LW=size<170?16:22;
     const mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c.getContext('2d');};
