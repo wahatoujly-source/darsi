@@ -2891,7 +2891,7 @@ const bkShown=(g,sb)=>adminBrowse()||bkMode(g,sb)!=='off';
 let BKS=null;const bkAnyOn=()=>{if(adminBrowse())return true;if(BKS)return Object.keys(BKS).some(bkGradeOn);const M=ACCX().books||{};return M.all!=='off'||Object.entries(M).some(([k,v])=>k!=='all'&&v!=='off');};const bkGradeOn=g=>{if(!BKS)return bkMode(g,'')!=='off'||adminBrowse();return (BKS[g]||[]).some(s=>bkShown(g,s));};
 function markFree(c){for(const g in c.grades)for(const s of c.grades[g]){const all=FREE_SUBJECTS.includes(s.id);
   const books=s.books||[{units:s.units}];books.forEach(b=>{let first=true,rank=0;(b.units||[]).forEach(u=>u.lessons.forEach(l=>{l.tr=rank;if(l.ready)rank++;if(all||(first&&l.ready)){l.free=true;if(l.ready)first=false;}}));});}}
-function gradeInfo(id){for(const st of App.catalog.stages){const g=st.grades.find(x=>x.id===String(id));if(g)return{...g,stage:st};}return null;}
+function gradeInfo(id){if(String(id)==='khat')return{id:'khat',name:'مهارات إضافية',stage:{id:'x',name:'مهارات إضافية'}};for(const st of App.catalog.stages){const g=st.grades.find(x=>x.id===String(id));if(g)return{...g,stage:st};}return null;}
 const gradeLabel=g=>g?(g.name+(g.track?' — '+g.track:'')):'';
 const unitsOf=s=>s.books?s.books.flatMap(b=>b.units.map(u=>({...u,book:b}))):s.units;
 function findLesson(id){for(const g in App.catalog.grades)for(const s of App.catalog.grades[g])for(const u of unitsOf(s)){const k=u.lessons.findIndex(l=>l.id===id);if(k>-1)return{grade:g,subject:s,unit:u,lesson:u.lessons[k],free:isFree(u.lessons[k],k,g,s.id)||canOpen(g,s.id)};}return null;}
@@ -3419,11 +3419,11 @@ function renderHome(){
     else sec.append(el('div',{class:'gsoon'},'🎓 المرحلة الثانوية — قريباً'));}
   root.append(sec);
   {const mm=[];if(kxArenaOn())mm.push(kxMini('q_comp','المسابقات','مباشرة مع طلاب ليبيا',()=>go('arena')));
-   mm.push(kxMini('q_times','جدول الضرب','من 1 إلى 12',()=>go('times')),kxMini('q_test','اختبر مستواك','مجاناً — دقيقتان',()=>go('test')));
+   mm.push(kxMini('q_times','جدول الضرب','من 1 إلى 12',()=>go('times')),kxMini('q_khat','حسّن خطّك','نسخ ورقعة',()=>go('gkhat-khat')),kxMini('q_test','اختبر مستواك','مجاناً — دقيقتان',()=>go('test')));
    {const st=solTile(LG||null,1);if(st)mm.push(st);}
    if(bkAnyOn())mm.push(kxMini('x_all','كتب PDF','كتب المنهج مجاناً',()=>go('books')));
    if(kxTeachOn())mm.push(kxMini('n_lessons','دورات المعلمين','فيديو من معلمين معتمدين',()=>go('courses')));
-   root.append(el('div',{class:'kx-mini'},...mm));}
+   root.append(el('div',{class:'kx-mini',style:mm.length===4?'grid-template-columns:repeat(2,minmax(0,1fr))':null},...mm));}
   const below=el('section',{class:'hm-below'});
   {const pc=window.ACC&&ACC.pushCard&&ACC.pushCard();if(pc)below.append(pc);}
   const ic=installCard();if(ic)below.append(ic);
@@ -3462,7 +3462,7 @@ function renderGrade(n){
      el('div',{class:'kx-s'},nx?'باقي '+(nx[0]-x.stars)+' نجمة للمستوى التالي':'أعلى مستوى!',el('div',{class:'kx-bar'},el('i',{style:'width:'+Math.max(4,Math.min(100,pct))+'%'})),el('b',{style:'font-size:14px',text:pct+'%'})),
      el('div',{class:'kx-s'},'مستواي',el('b',{text:x.level.icon+' '+x.level.name}))));}
   if(kxArenaOn()&&(ng>=2||!ng))root.append(el('button',{class:'kx-cta',onclick:()=>go('arena')},el('img',{src:UIMG('q_comp'),alt:''}),'تحدّي المنافسة'));
-  const mm=[];if(ng>=2)mm.push(kxMini('q_times','جدول الضرب','',()=>go('times')));
+  const mm=[];if(ng>=2)mm.push(kxMini('q_times','جدول الضرب','',()=>go('times')));mm.push(kxMini('q_khat','حسّن خطّك','',()=>go('gkhat-khat')));
   mm.push(kxMini('q_test','اختبر مستواك','',()=>go('test')));
   {const st=solTile(n);if(st)mm.push(st);}
   if(bkGradeOn(String(n)))mm.push(kxMini('x_all','كتب PDF','',()=>go('books-'+n)));
@@ -3473,7 +3473,7 @@ function renderGrade(n){
 }
 function renderSubject(n,sid){
   const c=App.catalog,s=(c.grades[n]||[]).find(x=>x.id===sid);if(!s){go('home');return;}root.innerHTML='';
-  root.append(bar(s.name,gradeLabel(gradeInfo(n)),'g'+n,subPill()));
+  root.append(bar(s.name,gradeLabel(gradeInfo(n)),n==='khat'?'home':'g'+n,n==='khat'?null:subPill()));
   const KS=KX_SUB[sid]||['#eef0ff','#b9c0f5'];
   {let tot=0,st=0,stars=0,next=null;unitsOf(s).forEach(u=>u.lessons.forEach((l,k)=>{if(!l.ready)return;tot++;const d=store.get('done_'+l.id,[]).length;const S=lessonStudy(l.id);if(d||S)st++;stars+=d;
      const free=isFree(l,k,n,sid),locked=!free&&!App.sub&&!canOpen(n,sid);if(!next&&!d&&!S&&!locked&&!isClosed(n,sid,l.id)&&!mastered(l.id))next=l;}));
