@@ -6,7 +6,7 @@ import { getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPop
   sendPasswordResetEmail, updateProfile } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js';
 import { getMessaging, getToken, deleteToken, isSupported } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js';
-import { getFirestore, doc, getDoc, setDoc, getDocs, collection, deleteDoc, serverTimestamp, query, where, Timestamp }
+import { getFirestore, doc, getDoc, setDoc, getDocs, collection, deleteDoc, updateDoc, deleteField, serverTimestamp, query, where, Timestamp }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const firebaseConfig = {
@@ -164,7 +164,12 @@ const pcol = () => collection(db, 'users', OW(), 'profiles');
 const pref = pid => doc(db, 'users', OW(), 'profiles', pid);
 const prog = (pid, lid) => doc(db, 'users', OW(), 'profiles', pid, 'progress', lid);
 
-async function loadProfiles() { const s = await getDocs(pcol()); ACC.profiles = s.docs.map(d => ({ id: d.id, ...d.data() })); }
+const TRASH_DAYS = 30, DAY_MS = 864e5;
+const normNm = t => String(t || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim().toLowerCase();
+async function loadProfiles() { const s = await getDocs(pcol()); const all = s.docs.map(d => ({ id: d.id, ...d.data() })); const now = Date.now();
+  ACC.profiles = all.filter(p => !p.delAt); ACC.trash = all.filter(p => p.delAt && p.id !== 'me' && now - p.delAt < TRASH_DAYS * DAY_MS).sort((a, b) => b.delAt - a.delAt); }
+const daysLeft = p => Math.max(1, Math.ceil((TRASH_DAYS * DAY_MS - (Date.now() - p.delAt)) / DAY_MS));
+async function restoreKid(p) { await updateDoc(pref(p.id), { delAt: deleteField() }); delete p.delAt; ACC.trash = (ACC.trash || []).filter(x => x.id !== p.id); ACC.profiles.push(p); }
 
 /* progress for the active child lives in localStorage under p_<pid>_done_<lesson> (see store in index.html) */
 /* توفير القراءات: أول مرة في الجهاز نقرأ كل التقدّم، وبعدها فقط ما تغيّر منذ آخر مزامنة (من جهاز آخر مثلاً) */
@@ -389,8 +394,18 @@ function renderKids() {
   const draw = () => { list.innerHTML = '';
     if (!kidsOf().length) list.append(el('p', { class: 'note', text: 'لم تضف أحداً بعد. أضف ابنك الأول.' }));
     kidsOf().forEach(p => list.append(el('div', { class: 'kx-krow', style: gcVars(p.grade) }, el('span', { class: 'kav', text: p.avatar || '🙂' }), el('span', { class: 'tx' }, el('b', { text: p.name }), el('small', { text: 'الصف ' + gradeName(p.grade) + (/^s/.test(String(p.grade)) ? '' : ' أساسي') })),
-      el('button', { class: 'del', text: '🗑', 'aria-label': 'حذف ' + p.name, onclick: async e => { const b = e.currentTarget; if (b.dataset.c !== '1') { b.dataset.c = '1'; b.textContent = 'تأكيد الحذف؟'; b.classList.add('sure'); return; }
-        try { await deleteDoc(pref(p.id)); ACC.profiles = ACC.profiles.filter(x => x.id !== p.id); if (ACC.pid === p.id) await setActive(null); draw(); } catch (x) { fbk(msg, 'bad', errMsg(x)); } } })))); };
+      el('button', { class: 'del', text: '🗑', 'aria-label': 'حذف ' + p.name, onclick: () => askDel(p) })))); drawTrash(); };
+  const askDel = p => { const ov = el('div', { style: 'position:fixed;inset:0;background:#0009;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px' });
+    const inp = el('input', { class: 'tinput', placeholder: 'اكتب الاسم: ' + p.name, 'aria-label': 'اكتب اسم الابن للتأكيد' });
+    const go1 = el('button', { class: 'btn', text: 'نقل إلى المحذوفات', disabled: true, style: 'background:#d33' });
+    const em = el('div'); const close = () => ov.remove();
+    inp.oninput = () => { go1.disabled = normNm(inp.value) !== normNm(p.name); };
+    go1.onclick = async () => { go1.disabled = true; try { await updateDoc(pref(p.id), { delAt: Date.now() }); p.delAt = Date.now(); ACC.profiles = ACC.profiles.filter(x => x.id !== p.id); ACC.trash = [p, ...(ACC.trash || [])]; if (ACC.pid === p.id) await setActive(null); AXe('kid_del', {}); close(); draw(); fbk(msg, 'ok', 'نُقل «' + p.name + '» إلى المحذوفات. يمكنك استرجاعه خلال ' + TRASH_DAYS + ' يوماً.'); } catch (x) { fbk(em, 'bad', errMsg(x)); go1.disabled = false; } };
+    ov.append(el('div', { class: 'panel', style: 'max-width:380px;width:100%;display:grid;gap:10px' }, el('b', { text: '⚠️ حذف ' + p.name + '؟' }), el('p', { class: 'note', text: 'سيختفي «' + p.name + '» (الصف ' + gradeName(p.grade) + ') من حسابك، ويبقى تقدمه محفوظاً ' + TRASH_DAYS + ' يوماً يمكنك خلالها استرجاعه. بعدها يُحذف نهائياً.' }), el('p', { class: 'note', text: 'للتأكيد اكتب اسمه كما هو:' }), inp, em, go1, el('button', { class: 'btn ghost', text: 'إلغاء', onclick: close }))); document.body.append(ov); inp.focus(); };
+  const trashBox = el('div');
+  const drawTrash = () => { trashBox.innerHTML = ''; const T = ACC.trash || []; if (!T.length) return;
+    trashBox.append(el('div', { class: 'panel accbox' }, el('b', { text: '🗑 المحذوفون (تُحفظ ' + TRASH_DAYS + ' يوماً)' }), ...T.map(p => el('div', { class: 'kx-krow', style: gcVars(p.grade) }, el('span', { class: 'kav', text: p.avatar || '🙂' }), el('span', { class: 'tx' }, el('b', { text: p.name }), el('small', { text: 'الصف ' + gradeName(p.grade) + ' — يُحذف نهائياً بعد ' + daysLeft(p) + ' يوم' })),
+      el('button', { class: 'btn sm', text: '↩ استرجاع', onclick: async e => { if (kidsOf().length >= MAX_KIDS) { fbk(msg, 'bad', 'وصلت إلى الحد الأقصى: ' + MAX_KIDS + ' أبناء. احذف أحدهم أولاً.'); return; } e.currentTarget.disabled = true; try { await restoreKid(p); AXe('kid_restore', {}); draw(); fbk(msg, 'ok', 'تم استرجاع ' + p.name + ' مع تقدمه.'); } catch (x) { fbk(msg, 'bad', errMsg(x)); } } }))))); };
   draw();
   const pendG = () => { const ob = (ACC.profile && ACC.profile.ob) || store.get('ob', null) || {}; const want = (ob.kids || []).filter(Boolean).map(String); const have = kidsOf().map(p => String(p.grade));
     have.forEach(g => { const i = want.indexOf(g); if (i >= 0) want.splice(i, 1); }); return want; };
@@ -405,7 +420,11 @@ function renderKids() {
   const add = el('button', { class: 'btn', text: '＋ أضف', onclick: async () => {
     if (kidsOf().length >= MAX_KIDS) { fbk(msg, 'bad', 'وصلت إلى الحد الأقصى: ' + MAX_KIDS + ' أبناء.'); return; }
     const nm = name.value.trim(); if (nm.length < 2) { fbk(msg, 'bad', 'اكتب الاسم.'); return; } if (!grade) { fbk(msg, 'bad', 'اختر الصف.'); return; }
-    add.disabled = true;
+    const hit = (ACC.trash || []).find(t => normNm(t.name) === normNm(nm) && String(t.grade) === String(grade));
+    if (hit && !add.dataset.skip) { fbk(msg, 'info', ''); msg.innerHTML = ''; msg.append(el('div', { class: 'feedback info' }, el('p', { text: 'وجدنا «' + hit.name + '» محذوفاً من نفس الصف ومعه تقدمه. هل تريد استرجاعه؟' }), el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
+      el('button', { class: 'btn sm', text: '↩ استرجاعه بتقدمه', onclick: async () => { try { await restoreKid(hit); name.value = ''; grade = pendG()[0] || null; drawG(); draw(); drawPend(); fbk(msg, 'ok', 'تم استرجاع ' + hit.name + ' مع تقدمه.'); } catch (x) { fbk(msg, 'bad', errMsg(x)); } } }),
+      el('button', { class: 'btn ghost sm', text: 'إضافة كجديد من الصفر', onclick: () => { add.dataset.skip = '1'; add.click(); } })))); return; }
+    delete add.dataset.skip; add.disabled = true;
     try { const id = 'k' + Date.now().toString(36); const first = !kidsOf().length && ACC.profile.role === 'parent';
       await setDoc(pref(id), { name: nm, grade, avatar, createdAt: serverTimestamp() });
       ACC.profiles.push({ id, name: nm, grade, avatar }); AXe('kid_add', { g: grade, n: kidsOf().length }); if (first) { await migrateLocal(id); }
@@ -413,7 +432,7 @@ function renderKids() {
     } catch (e) { fbk(msg, 'bad', errMsg(e)); }
     add.disabled = false; } });
   const addBox = el('div', { class: 'panel accbox kx-addk' }, el('b', { text: '➕ أضف ابناً أو ابنة' }), name, el('span', { class: 'note', text: 'الصف' }), gsel, el('span', { class: 'note', text: 'الصورة' }), av, add);
-  s.append(list, pendBox, kidsOf().length ? null : D.tip && D.tip('addkid', '👇 اكتب اسم ابنك واختر صفه ثم اضغط «أضف»', add), addBox, msg,
+  s.append(list, pendBox, kidsOf().length ? null : D.tip && D.tip('addkid', '👇 اكتب اسم ابنك واختر صفه ثم اضغط «أضف»', add), addBox, msg, trashBox,
     el('button', { class: 'btn sun', style: 'width:100%;margin-top:12px', text: 'تم، ابدأ الدراسة ←', onclick: () => go('who') }));
 }
 

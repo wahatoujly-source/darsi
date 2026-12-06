@@ -316,7 +316,7 @@ exports.createOrder = onCall({secrets: [MYPAY_ID, MYPAY_SECRET], memory: "256MiB
   if (!us.exists) throw new HttpsError("failed-precondition", "أكمل بيانات حسابك أولاً");
   const u = us.data();
   // الدفع مباشرة بدون رسالة تأكيد الهاتف وبدون إضافة الأبناء مسبقاً (تبسيط للمبتدئين)
-  const kidIds = (await db.collection("users").doc(uid).collection("profiles").get()).docs.filter((x) => x.id !== "me").map((x) => x.id);
+  const kidIds = (await db.collection("users").doc(uid).collection("profiles").get()).docs.filter((x) => x.id !== "me" && !x.data().delAt).map((x) => x.id);
   const plan = (await getPlansCfg()).find((p) => p.id === String(d.plan || kind));
   if (!plan || !planLive(plan)) throw new HttpsError("failed-precondition", "هذه الباقة غير متاحة حالياً");
   const {scope, qty} = buildScope(plan.base, u.role, d, kidIds.length);
@@ -569,7 +569,7 @@ exports.getLesson = onCall({memory: "512MiB"}, async (req) => {
   }
   const now = Date.now();
   let firstKids = [];
-  if (subsSnap.docs.some((d) => ((d.data().scope || {}).maxKids))) firstKids = (await db.collection("users").doc(uid).collection("profiles").get()).docs.filter((x) => x.id !== "me")
+  if (subsSnap.docs.some((d) => ((d.data().scope || {}).maxKids))) firstKids = (await db.collection("users").doc(uid).collection("profiles").get()).docs.filter((x) => x.id !== "me" && !x.data().delAt)
       .sort((a, b) => ((a.data().createdAt && a.data().createdAt.toMillis()) || 0) - ((b.data().createdAt && b.data().createdAt.toMillis()) || 0)).map((x) => x.id);
   const ok = subsSnap.docs.map((d) => d.data()).some((sub) => {
     if (sub.active === false || !sub.end || sub.end.toMillis() <= now) return false;
@@ -719,7 +719,7 @@ function checkSched(sched, pids) { // ينظّف الجدول ويمنع تعا�
 }
 const DAYMS = 864e5;
 async function profilesBrief(uid, pids) {
-  const out = []; for (const pid of pids) { const d = await db.collection("users").doc(uid).collection("profiles").doc(pid).get(); if (d.exists) out.push({id: pid, name: d.data().name || "", grade: d.data().grade || "", avatar: d.data().avatar || ""}); }
+  const out = []; for (const pid of pids) { const d = await db.collection("users").doc(uid).collection("profiles").doc(pid).get(); if (d.exists && !d.data().delAt) out.push({id: pid, name: d.data().name || "", grade: d.data().grade || "", avatar: d.data().avatar || ""}); }
   return out;
 }
 const devPublic = (id, d, kind) => ({id, kind, type: d.type || (kind === "fam" ? "family" : ((d.pids || []).length > 1 ? "shared" : "own")), name: d.dname || (kind === "fam" ? "هاتف ولي الأمر" : (d.device ? d.device.slice(0, 40) : "جهاز " + (d.name || ""))),
@@ -756,12 +756,12 @@ exports.devAdmin = onCall(async (req) => {
   const U = db.collection("users").doc(uid);
   if (op === "list") {
     const [kd, fd, ps] = await Promise.all([U.collection("kidDevices").get(), U.collection("famDevices").get(), U.collection("profiles").get()]);
-    return {now, kids: ps.docs.map((x) => ({id: x.id, name: x.data().name || "", grade: x.data().grade || "", avatar: x.data().avatar || ""})),
+    return {now, kids: ps.docs.filter((x) => !x.data().delAt).map((x) => ({id: x.id, name: x.data().name || "", grade: x.data().grade || "", avatar: x.data().avatar || ""})),
       devices: [...kd.docs.map((x) => devPublic(x.id, x.data(), "kid")), ...fd.docs.map((x) => devPublic(x.id, x.data(), "fam"))].map((D) => ({...D, state: devNow(D, now)}))};
   }
   if (op === "famCreate") { // هاتف ولي الأمر يصبح «جهاز الأسرة»
     const fd = await U.collection("famDevices").get(); if (fd.size >= 3) throw new HttpsError("resource-exhausted", "يمكن تسجيل 3 أجهزة أسرة كحد أقصى.");
-    const ps = await U.collection("profiles").get(); const pids = ps.docs.map((x) => x.id).filter((x) => x !== "me").slice(0, 6);
+    const ps = await U.collection("profiles").get(); const pids = ps.docs.filter((x) => !x.data().delAt).map((x) => x.id).filter((x) => x !== "me").slice(0, 6);
     const ref = U.collection("famDevices").doc();
     await ref.set({type: "family", dname: String(d.name || "هاتف ولي الأمر").slice(0, 40), pids, sched: {}, schedOn: false, paused: false, at: FieldValue.serverTimestamp(), last: now});
     return {id: ref.id};
@@ -777,7 +777,7 @@ exports.devAdmin = onCall(async (req) => {
   const P = d.patch || {}; const up = {};
   let pids = cur.pids || (cur.pid ? [cur.pid] : []);
   if (Array.isArray(P.pids)) {
-    const ok = new Set((await U.collection("profiles").get()).docs.map((x) => x.id));
+    const ok = new Set((await U.collection("profiles").get()).docs.filter((x) => !x.data().delAt).map((x) => x.id));
     pids = [...new Set(P.pids.map(String).filter((x) => ok.has(x) && x !== "me"))].slice(0, 6);
     if (!pids.length) throw new HttpsError("invalid-argument", kind === "kid" ? "يجب أن يبقى ابن واحد على الأقل. لإزالة الجهاز استخدم «إلغاء الربط»." : "اختر ابناً واحداً على الأقل.");
     up.pids = pids;
@@ -1696,7 +1696,7 @@ exports.pushAuto = onSchedule({schedule: "30 18 * * *", timeZone: "Africa/Tripol
   const S = {}; states.docs.forEach((d) => { S[d.id] = d.data(); });
   const active = {}; subs.docs.forEach((d) => { const x = d.data(); if (x.kind !== "trial" && x.active !== false && x.end && x.end.toMillis() > now) (active[x.uid] = active[x.uid] || []).push(x); });
   await refActivate().catch((e) => logger.warn("refActivate", e.message));
-  const P = {}; profs.docs.forEach((d) => { const uid = d.ref.parent.parent.id; (P[uid] = P[uid] || []).push({id: d.id, ...d.data()}); });
+  const P = {}; profs.docs.forEach((d) => { if (d.data().delAt) return; const uid = d.ref.parent.parent.id; (P[uid] = P[uid] || []).push({id: d.id, ...d.data()}); });
   const fill = (t, v) => String(t || "").replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
   const sent = {}; const mark = async (uid, k, extra = {}) => { await db.collection("pushState").doc(uid).set({[k]: now, ...extra}, {merge: true}); };
   const adultDocs = (uid) => (T[uid] || []).filter((d) => !d.data().kid);
@@ -2125,3 +2125,20 @@ const AXM = require("./ax.js")({db, FieldValue, onRequest, onCall, onSchedule, H
 exports.ax = AXM.ax;
 exports.adminAx = AXM.adminAx;
 exports.axWatch = AXM.axWatch;
+
+// ---------- تنظيف الأبناء المحذوفين نهائياً بعد 30 يوماً (يومياً 03:10 بتوقيت ليبيا) ----------
+exports.purgeDeletedKids = onSchedule({schedule: "10 3 * * *", timeZone: "Africa/Tripoli", memory: "512MiB", timeoutSeconds: 540}, async () => {
+  const cut = Date.now() - 30 * 24 * HOUR; let n = 0;
+  const snap = await db.collectionGroup("profiles").get();
+  for (const d of snap.docs) {
+    const x = d.data(); if (d.id === "me" || !x.delAt || x.delAt > cut) continue;
+    const uid = d.ref.parent.parent.id;
+    try {
+      await db.recursiveDelete(d.ref);
+      const kd = await db.collection("users").doc(uid).collection("kidDevices").where("pid", "==", d.id).get();
+      await Promise.all(kd.docs.map((k) => k.ref.delete()));
+      n++;
+    } catch (e) { logger.warn("purgeKid", uid, d.id, e.message); }
+  }
+  logger.info("purgeDeletedKids", n);
+});
