@@ -888,8 +888,7 @@ ACC.tkMark = () => { const n = ACC.tkOpen; document.querySelectorAll('.tk-bd').f
   document.querySelectorAll('.kx-nav .kx-nv').forEach(b => { const im = b.querySelector('img'); if (im && /n_acc/.test(im.getAttribute('src') || '')) b.append(tkBadge(n)); });
   document.querySelectorAll('[data-adm-row]').forEach(b => b.append(tkBadge(n))); };
 ACC.tkPoll = async () => { if (!ACC.can('support')) { ACC.tkOpen = 0; return; } try { const r = await call('adminTickets', { op: 'list' }); ACC.tkOpen = (r.list || []).filter(t => t.status === 'open').length; } catch (e) { return; } ACC.tkMark(); };
-setInterval(() => { if (ACC.isAdmin && document.visibilityState === 'visible') ACC.tkPoll(); }, 5 * 60000);
-document.addEventListener('visibilitychange', () => { if (ACC.isAdmin && document.visibilityState === 'visible') ACC.tkPoll(); });
+// عدّاد التذاكر يُقرأ مرة عند فتح الحساب فقط (لا استطلاع دوري)
 async function loadSubs() {
   ACC.subs = [];
   try { const q = query(collection(db, 'subscriptions'), where('uid', '==', OW()));
@@ -2031,8 +2030,7 @@ function renderAdmin() {
 
 loadAccess().then(() => { if (D.App.catalog) D.route(); });
 let ACC_VIS = Date.now(); /* عند الرجوع للتطبيق: نعيد قراءة الإعدادات والاشتراك مرة كل 5 دقائق على الأكثر */
-document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible') { if (Date.now() - ACC_VIS < 5 * 60000) return; ACC_VIS = Date.now(); const o = JSON.stringify(ACC.access || {}); await loadAccess(); if (JSON.stringify(ACC.access) !== o && D.App.catalog && !/^#(admin|account)/.test(location.hash)) D.route(); } if (document.visibilityState === 'visible' && ACC.kid) { try { const d = await getDoc(pref(ACC.kid.pid)); if (d.exists()) { const old = JSON.stringify(ACC.profiles[0] && ACC.profiles[0].ctrl || null); ACC.profiles = [{ id: d.id, ...d.data() }]; if (JSON.stringify(d.data().ctrl || null) !== old && D.App.catalog) D.route(); } } catch (e) {} }
-  if (document.visibilityState === 'visible' && ACC.user && ACC.profile) { const n = ACC.subs.length; await loadSubs(); if (ACC.subs.length !== n && D.App.catalog && !/^#(admin|account)/.test(location.hash)) D.route(); } });
+// لا إعادة قراءة ولا إعادة رسم تلقائية عند العودة للتبويب: كل تحديث يدوي (تحديث الصفحة).
 
 /* ---------- دليل ولي الأمر: خطوات قصيرة قابلة للتخطي، ويمكن فتحه لاحقاً من «حسابي» ---------- */
 const GUIDE = [

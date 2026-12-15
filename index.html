@@ -2904,13 +2904,7 @@ const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;const h=location.hash.replace('#','');if(!h||h==='home')renderHome();});
 window.addEventListener('appinstalled',()=>{installEvt=null;const b=$('#installCard');b&&b.remove();});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
-  /* التطبيق المفتوح طويلاً يتحدّث تلقائياً: نفحص التحديث عند العودة للشاشة، ونعيد التحميل للنسخة الجديدة خارج الدروس */
-  let _upd=false;const hadCtl=!!navigator.serviceWorker.controller;
-  const keep=()=>/^#(l-|admin|account)/.test(location.hash);
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtl)return;_upd=true;if(!keep())location.reload();});
-  addEventListener('hashchange',()=>{if(_upd&&!keep())location.reload();});
-  const chk=()=>navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk();});setInterval(chk,30*60000);}
+  /* لا تحديث تلقائي ولا إعادة تحميل ولا فحص دوري: الصفحة تبقى كما هي حتى يطلب المستخدم التحديث بنفسه (تحديث الصفحة من المتصفح). النسخة الجديدة تُحمَّل عند الفتح التالي. */}
 function installCard(){
   if(isStandalone())return null;
   if(installEvt)return el('div',{class:'install',id:'installCard'},el('div',{},el('b',{text:'ثبّت المجتهد على جوالك'}),el('span',{class:'note',text:'يفتح كتطبيق بشاشة كاملة، ويعمل دون إنترنت.'})),
