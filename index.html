@@ -3884,7 +3884,7 @@ function route(){setTimeout(adminBanner,0);TTS.phonics=false;TTS.phx=null;
   if((!h||h==='home')&&!store.get('welcomed',false)&&!(window.ACC&&ACC.user)){renderStart();return;}
   if(h==='arena'||/^arena-\d{10}_L[1-6]$/.test(h)){import('./arena.js').then(m=>m.default(window.DARSI,h)).catch(()=>{root.innerHTML='';root.append(el('p',{class:'note',style:'padding:30px',text:'تعذّر التحميل. تحقق من الاتصال.'}));});return;}
   if(h==='times'||/^times-\d{1,2}$/.test(h)){import('./times.js').then(m=>m.default(window.DARSI,h)).catch(()=>{root.innerHTML='';root.append(el('p',{class:'note',style:'padding:30px',text:'تعذّر التحميل. تحقق من الاتصال.'}));});return;}
-  if(/^sol(?:-[a-z0-9]+-[a-z]+)?(?:~[a-z0-9-]+)?$/.test(h)){import('./sol.js').then(m=>m.default(window.DARSI,h)).catch(()=>{root.innerHTML='';root.append(el('p',{class:'note',style:'padding:30px',text:'تعذّر التحميل. تحقق من الاتصال.'}));});return;}
+  if(/^sol(?:-[a-z0-9]+-[a-z]+)?(?:~[a-z0-9_-]+)?$/.test(h)){import('./sol.js').then(m=>m.default(window.DARSI,h)).catch(()=>{root.innerHTML='';root.append(el('p',{class:'note',style:'padding:30px',text:'تعذّر التحميل. تحقق من الاتصال.'}));});return;}
   if(h==='test'||/^test-/.test(h)){import('./test.js').then(m=>m.default(window.DARSI,h)).catch(()=>{root.innerHTML='';root.append(el('p',{class:'note',style:'padding:30px',text:'تعذّر التحميل. تحقق من الاتصال.'}));});return;}
   {const im=/^i-([2-9A-HJ-NP-Z]{6})$/.exec(h);if(im){store.set('ref_in',{c:im[1],at:Date.now()});renderInvite(im[1]);return;}}
   if(h==='welcome'){renderWelcome(0);return;}if(h==='start'){renderStart();return;}
