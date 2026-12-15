@@ -12,7 +12,7 @@ export default async function runSol(D, h) {
 
   if (!document.getElementById('sol-css')) document.head.append(el('style', { id: 'sol-css', text: CSS }));
   root.innerHTML = ''; root.append(el('p', { class: 'note', style: 'padding:30px 0', text: 'جارٍ تحميل الحلول…' }));
-  const m = /^sol(?:-([a-z0-9]+)-([a-z]+))?(?:~([a-z0-9-]+))?$/.exec(h) || [];
+  const m = /^sol(?:-([a-z0-9]+)-([a-z]+))?(?:~([a-z0-9_-]+))?$/.exec(h) || [];
   let IX;
   try { IX = await D.getJSON('data/sol/index.json'); } catch (e) { fail(); return; }
   const C = CFG();
@@ -89,6 +89,8 @@ export default async function runSol(D, h) {
     const openSet = new Set();
     // الاختيار من الرابط
     let focus = null;
+    let focusQ = null;
+    { const mq = /^(.+)_q(\d{1,3})$/.exec(sel || ''); if (mq) { sel = mq[1]; focusQ = +mq[2] - 1; } }
     if (sel) {
       let mm;
       if ((mm = /^p(\d{1,3})$/.exec(sel))) { q = mm[1]; inp.value = q; }
@@ -97,7 +99,7 @@ export default async function runSol(D, h) {
     }
     ev('sol_book', { b: key, sel: sel || '' });
     draw();
-    if (focus) setTimeout(() => { const t = document.getElementById('sx-' + focus); t && t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
+    if (focus) setTimeout(() => { const t = (focusQ != null && document.getElementById('si-' + focus + '-' + focusQ)) || document.getElementById('sx-' + focus); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (focusQ != null) t.classList.add('hl'); } }, 120);
 
     function draw() {
       list.innerHTML = '';
@@ -149,12 +151,13 @@ export default async function runSol(D, h) {
       return el('div', { class: 'sol-et' },
         IX.books[key].img ? el('button', { class: 'btn ghost sm', text: '📖 صفحة الكتاب', onclick: () => viewer(e) }) : null,
         e.lid && D.findLesson && D.findLesson(e.lid) ? el('button', { class: 'btn ghost sm', text: '🎓 درس: ' + D.findLesson(e.lid).lesson.title, onclick: () => go('l-' + e.lid) }) : null,
+        el('button', { class: 'btn ghost sm', text: '📋 انسخ حل التمرين', onclick: () => { ev('sol_copy', { b: key, e: e.id, k: 'ex' }); copyText(plain('حل ' + e.l + ' — ' + SUBN + ' ' + GN + ' (ص ' + e.pg + ')\n\n' + e.it.map(x => (LTR ? (String(x.n) + (x.p ? ' ' + x.p : '')) : (x.p ? x.p : 'س ' + x.n)) + ') ' + x.q + (ansOk && !kidAns ? '\n✅ ' + x.a : '')).join('\n\n')) + '\n\n🔗 الخطوات بالتفصيل على المجتهد:\n' + qLink(e, -1, 'copy')); } }),
         el('button', { class: 'btn ghost sm', text: '📤 شارك', onclick: () => share('حل ' + e.l + ' — ' + SUBN + ' ' + GN + ' (ص ' + e.pg + ')', 'sol-' + key + '~' + e.id) }));
     }
     function mark(e) { if (!seen.has(e.id)) { seen.add(e.id); store.set(SEEN, [...seen]); } ev('sol_ex', { b: key, e: e.id }); }
 
     function itemCard(e, x, inEx) {
-      const c = el('div', { class: 'sol-it' });
+      const c = el('div', { class: 'sol-it', id: 'si-' + e.id + '-' + e.it.indexOf(x) });
       c.append(el('div', { class: 'qh' }, el('span', { class: 'qn', text: LTR ? (String(x.n) + (x.p ? ' ' + x.p : '')) : (x.p ? x.p : 'س ' + x.n) }),
         !inEx && x.i ? el('small', { class: 'note', html: fmt(x.i) }) : null),
         el('div', { class: 'qq', dir: LTR ? 'auto' : null, html: fmt(x.q) }));
@@ -183,7 +186,20 @@ export default async function runSol(D, h) {
       c.append(sb, stp);
       if (x.nt) c.append(el('div', { class: 'sol-nt', text: 'ℹ️ ' + x.nt }));
       if (x.bk) c.append(el('div', { class: 'sol-nt', text: '📕 في مفتاح إجابات الكتاب: ' + x.bk }));
+      const qi = e.it.indexOf(x), qn = LTR ? (String(x.n) + (x.p ? ' ' + x.p : '')) : (x.p ? x.p : 'س ' + x.n);
+      const qt = 'حل ' + qn + ' — ' + e.l + ' — ' + SUBN + ' ' + GN + ' (ص ' + e.pg + ')';
+      c.append(el('div', { class: 'sol-sh' },
+        el('button', { class: 'btn ghost sm', text: '📋 انسخ الحل', onclick: () => { ev('sol_copy', { b: key, e: e.id, k: 'q' }); copyText(plain(qt + '\n\n' + x.q + (ansOk && !kidAns ? '\n\n✅ الإجابة: ' + x.a : '') + (stepsOk && !kidAns && x.s && x.s.length ? '\n\n📝 الخطوات:\n' + x.s.map((z, j) => (j + 1) + '. ' + z[0]).join('\n') : '')) + '\n\n🔗 الحل بالتفصيل على المجتهد:\n' + qLink(e, qi, 'copy')); } }),
+        el('button', { class: 'btn ghost sm', text: '📤 شارك', onclick: () => share(qt, 'sol-' + key + '~' + e.id + '_q' + (qi + 1)) })));
       return c;
+    }
+    const plain = t => String(t).replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    const SITEU = /(^|\.)mujtahid\.ly$/.test(location.hostname) ? location.origin : 'https://mujtahid.ly';
+    const qLink = (e, qi, src) => qi < 0 ? SITEU + '/s/' + key + '/' + e.id + '/?utm_source=' + src + '&utm_medium=share&utm_campaign=solution'
+      : SITEU + '/?utm_source=' + src + '&utm_medium=share&utm_campaign=solution#sol-' + key + '~' + e.id + '_q' + (qi + 1);
+    async function copyText(t) {
+      try { await navigator.clipboard.writeText(t); toast('✓ تم النسخ، الصقه في واتساب أو فيسبوك'); }
+      catch (er) { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = t; document.body.append(ta); ta.select(); let okc = false; try { okc = document.execCommand('copy'); } catch (e2) {} ta.remove(); toast(okc ? '✓ تم النسخ' : 'تعذّر النسخ'); }
     }
     function lockBtn(mode, why) { return el('button', { class: 'btn ghost sm', text: (mode === 'subs' ? '⭐ اشترك ' : '🔑 سجّل مجاناً ') + why, onclick: () => gate(need(mode)) }); }
     function gate(w) { D.App.after = location.hash.replace(/^#/, ''); ev('sol_gate', { b: key, w }); go(w === 'subs' ? (D.registered() ? 'subscribe' : 'login') : 'login'); }
@@ -208,8 +224,8 @@ export default async function runSol(D, h) {
   // مشاركة: رابط صفحة الحل (/s/…) لتظهر بطاقة معاينة في واتساب وفيسبوك، ومنها يفتح الحل مباشرة في المنصة
   function share(t, hash, sub) {
     const SITE = /(^|\.)mujtahid\.ly$/.test(location.hostname) ? location.origin : 'https://mujtahid.ly';
-    const m2 = /^sol-([a-z0-9]+-[a-z]+)(?:~([a-z0-9]+))?$/.exec(hash) || [];
-    const link = src => (m2[1] ? SITE + '/s/' + m2[1] + '/' + (m2[2] && !/^(p|l-)/.test(m2[2]) ? m2[2] + '/' : '') : SITE + '/') + '?utm_source=' + src + '&utm_medium=share&utm_campaign=solution';
+    const m2 = /^sol-([a-z0-9]+-[a-z]+)(?:~([a-z0-9_]+))?$/.exec(hash) || [];
+    const link = src => m2[2] && /_q\d+$/.test(m2[2]) ? SITE + '/?utm_source=' + src + '&utm_medium=share&utm_campaign=solution#' + hash : (m2[1] ? SITE + '/s/' + m2[1] + '/' + (m2[2] && !/^(p|l-)/.test(m2[2]) ? m2[2] + '/' : '') : SITE + '/') + '?utm_source=' + src + '&utm_medium=share&utm_campaign=solution';
     const txt = '✍️ ' + t + '\nالحل بالناتج النهائي وخطوات الحل — على منصة المجتهد:';
     const log = to => ev('share_click', { s: hash, to });
     const open = u => { const w = window.open(u, '_blank'); if (w) { try { w.opener = null; } catch (e) {} } else location.href = u; };
@@ -264,7 +280,7 @@ const CSS = `.sol{display:flex;flex-direction:column;gap:12px;padding-bottom:40p
 .sol-exh .tx{flex:1;display:flex;flex-direction:column}.sol-exh .tx b{font-family:var(--f-display)}.sol-exh .tx small{color:var(--muted);font-size:.8rem}
 .sol-exh .st{color:#2b7a3d;font-weight:800}.sol-exh .ar{transition:transform .2s;color:var(--muted)}.sol-ex.open .ar{transform:rotate(180deg)}
 .sol-items{display:none;padding:0 12px 14px;flex-direction:column;gap:10px}.sol-ex.open .sol-items{display:flex}
-.sol-et{display:flex;gap:6px;flex-wrap:wrap}
+.sol-et,.sol-sh{display:flex;gap:6px;flex-wrap:wrap}.sol-it.hl{outline:3px solid #ffb21e;animation:solhl 2s}@keyframes solhl{from{background:#fff0c2}}
 .sol-instr{margin:6px 2px 0;font-weight:700;color:#8a5a00}
 .sol-it{border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:#fffdf7}
 .sol-it .qh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.sol-it .qn{background:#2f6fed;color:#fff;border-radius:99px;padding:0 10px;font-size:.85rem;font-weight:700}
