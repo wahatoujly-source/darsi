@@ -48,7 +48,7 @@ export default async function runSol(D, h) {
   // ---------- كتاب واحد ----------
   function renderBook(B, sel) {
     const g = String(B.grade), s = B.subject, key = B.key, LTR = s === 'en';
-    { const LG = D.lockedGrade && D.lockedGrade(); if (LG && LG !== g && !admin()) { location.replace('#sol'); return; } }
+    { const LG = D.lockedGrade && D.lockedGrade(); if (LG && LG !== g && !admin()) { if (sel) { off('هذا الحل لصف آخر', 'أنت داخل بملف طالب في صف غير صف هذا الكتاب. بدّل الملف من «حسابي» لتفتحه.'); } else location.replace('#sol'); return; } }
     const ansOk = ok(C.ans, g, s), stepsOk = KS !== 'ans' && ok(C.steps, g, s), kidAns = KS === 'ans';
     const SEEN = 'solv_' + key, seen = new Set(store.get(SEEN, []));
     let selfTest = store.get('sol_hide', false), chap = 0, q = '';
@@ -151,8 +151,8 @@ export default async function runSol(D, h) {
       return el('div', { class: 'sol-et' },
         IX.books[key].img ? el('button', { class: 'btn ghost sm', text: '📖 صفحة الكتاب', onclick: () => viewer(e) }) : null,
         e.lid && D.findLesson && D.findLesson(e.lid) ? el('button', { class: 'btn ghost sm', text: '🎓 درس: ' + D.findLesson(e.lid).lesson.title, onclick: () => go('l-' + e.lid) }) : null,
-        el('button', { class: 'btn ghost sm', text: '📋 انسخ حل التمرين', onclick: () => { ev('sol_copy', { b: key, e: e.id, k: 'ex' }); copyText(plain('حل ' + e.l + ' — ' + SUBN + ' ' + GN + ' (ص ' + e.pg + ')\n\n' + e.it.map(x => (LTR ? (String(x.n) + (x.p ? ' ' + x.p : '')) : (x.p ? x.p : 'س ' + x.n)) + ') ' + x.q + (ansOk && !kidAns ? '\n✅ ' + x.a : '')).join('\n\n')) + '\n\n🔗 الخطوات بالتفصيل على المجتهد:\n' + qLink(e, -1, 'copy')); } }),
-        el('button', { class: 'btn ghost sm', text: '📤 شارك', onclick: () => share('حل ' + e.l + ' — ' + SUBN + ' ' + GN + ' (ص ' + e.pg + ')', 'sol-' + key + '~' + e.id) }));
+        el('button', { class: 'ib', title: 'انسخ حل التمرين', 'aria-label': 'انسخ حل التمرين', html: IC.copy + '<span>نسخ الحل</span>', onclick: () => { ev('sol_copy', { b: key, e: e.id, k: 'ex' }); copyText(plain('حل ' + e.l + ' — ' + SUBN + ' ' + GN + ' (ص ' + e.pg + ')\n\n' + e.it.map(x => (LTR ? (String(x.n) + (x.p ? ' ' + x.p : '')) : (x.p ? x.p : 'س ' + x.n)) + ') ' + x.q + (ansOk && !kidAns ? '\n✅ ' + x.a : '')).join('\n\n')) + '\n\n🔗 الخطوات بالتفصيل على المجتهد:\n' + qLink(e, -1, 'copy')); } }),
+        el('button', { class: 'ib', title: 'شارك', 'aria-label': 'شارك', html: IC.share + '<span>مشاركة</span>', onclick: () => share('حل ' + e.l + ' — ' + SUBN + ' ' + GN + ' (ص ' + e.pg + ')', 'sol-' + key + '~' + e.id) }));
     }
     function mark(e) { if (!seen.has(e.id)) { seen.add(e.id); store.set(SEEN, [...seen]); } ev('sol_ex', { b: key, e: e.id }); }
 
@@ -189,14 +189,14 @@ export default async function runSol(D, h) {
       const qi = e.it.indexOf(x), qn = LTR ? (String(x.n) + (x.p ? ' ' + x.p : '')) : (x.p ? x.p : 'س ' + x.n);
       const qt = 'حل ' + qn + ' — ' + e.l + ' — ' + SUBN + ' ' + GN + ' (ص ' + e.pg + ')';
       c.append(el('div', { class: 'sol-sh' },
-        el('button', { class: 'btn ghost sm', text: '📋 انسخ الحل', onclick: () => { ev('sol_copy', { b: key, e: e.id, k: 'q' }); copyText(plain(qt + '\n\n' + x.q + (ansOk && !kidAns ? '\n\n✅ الإجابة: ' + x.a : '') + (stepsOk && !kidAns && x.s && x.s.length ? '\n\n📝 الخطوات:\n' + x.s.map((z, j) => (j + 1) + '. ' + z[0]).join('\n') : '')) + '\n\n🔗 الحل بالتفصيل على المجتهد:\n' + qLink(e, qi, 'copy')); } }),
-        el('button', { class: 'btn ghost sm', text: '📤 شارك', onclick: () => share(qt, 'sol-' + key + '~' + e.id + '_q' + (qi + 1)) })));
+        el('button', { class: 'ib', title: 'انسخ الحل', 'aria-label': 'انسخ الحل', html: IC.copy + '<span>نسخ</span>', onclick: () => { ev('sol_copy', { b: key, e: e.id, k: 'q' }); copyText(plain(qt + '\n\n' + x.q + (ansOk && !kidAns ? '\n\n✅ الإجابة: ' + x.a : '') + (stepsOk && !kidAns && x.s && x.s.length ? '\n\n📝 الخطوات:\n' + x.s.map((z, j) => (j + 1) + '. ' + z[0]).join('\n') : '')) + '\n\n🔗 الحل بالتفصيل على المجتهد:\n' + qLink(e, qi, 'copy')); } }),
+        el('button', { class: 'ib', title: 'شارك', 'aria-label': 'شارك', html: IC.share + '<span>مشاركة</span>', onclick: () => share(qt, 'sol-' + key + '~' + e.id + '_q' + (qi + 1)) })));
       return c;
     }
     const plain = t => String(t).replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
     const SITEU = /(^|\.)mujtahid\.ly$/.test(location.hostname) ? location.origin : 'https://mujtahid.ly';
     const qLink = (e, qi, src) => qi < 0 ? SITEU + '/s/' + key + '/' + e.id + '/?utm_source=' + src + '&utm_medium=share&utm_campaign=solution'
-      : SITEU + '/?utm_source=' + src + '&utm_medium=share&utm_campaign=solution#sol-' + key + '~' + e.id + '_q' + (qi + 1);
+      : SITEU + '/s/' + key + '/' + e.id + '/?utm_source=' + src + '&utm_medium=share&utm_campaign=solution&q=' + (qi + 1);
     async function copyText(t) {
       try { await navigator.clipboard.writeText(t); toast('✓ تم النسخ، الصقه في واتساب أو فيسبوك'); }
       catch (er) { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = t; document.body.append(ta); ta.select(); let okc = false; try { okc = document.execCommand('copy'); } catch (e2) {} ta.remove(); toast(okc ? '✓ تم النسخ' : 'تعذّر النسخ'); }
@@ -225,26 +225,33 @@ export default async function runSol(D, h) {
   function share(t, hash, sub) {
     const SITE = /(^|\.)mujtahid\.ly$/.test(location.hostname) ? location.origin : 'https://mujtahid.ly';
     const m2 = /^sol-([a-z0-9]+-[a-z]+)(?:~([a-z0-9_]+))?$/.exec(hash) || [];
-    const link = src => m2[2] && /_q\d+$/.test(m2[2]) ? SITE + '/?utm_source=' + src + '&utm_medium=share&utm_campaign=solution#' + hash : (m2[1] ? SITE + '/s/' + m2[1] + '/' + (m2[2] && !/^(p|l-)/.test(m2[2]) ? m2[2] + '/' : '') : SITE + '/') + '?utm_source=' + src + '&utm_medium=share&utm_campaign=solution';
+    const mq = /^(.+)_q(\d+)$/.exec(m2[2] || '');
+    const link = src => mq ? SITE + '/s/' + m2[1] + '/' + mq[1] + '/?utm_source=' + src + '&utm_medium=share&utm_campaign=solution&q=' + mq[2] : (m2[1] ? SITE + '/s/' + m2[1] + '/' + (m2[2] && !/^(p|l-)/.test(m2[2]) ? m2[2] + '/' : '') : SITE + '/') + '?utm_source=' + src + '&utm_medium=share&utm_campaign=solution';
     const txt = '✍️ ' + t + '\nالحل بالناتج النهائي وخطوات الحل — على منصة المجتهد:';
     const log = to => ev('share_click', { s: hash, to });
     const open = u => { const w = window.open(u, '_blank'); if (w) { try { w.opener = null; } catch (e) {} } else location.href = u; };
     const close = () => ov.remove();
     const msg = el('small', { class: 'note' });
-    const B = (ic, tt, fn) => el('button', { onclick: fn }, el('span', { text: ic }), tt);
+    const B = (ic, tt, fn) => el('button', { class: 'shb', onclick: fn }, el('i', { html: ic }), el('em', { text: tt }));
     const ov = el('div', { class: 'shr', onclick: e => { if (e.target === ov) close(); } },
-      el('div', { class: 'shr-box', role: 'dialog', 'aria-label': 'مشاركة الحل' }, el('b', { text: '📤 شارك هذا الحل' }), el('small', { class: 'note', text: t }),
+      el('div', { class: 'shr-box', role: 'dialog', 'aria-label': 'مشاركة الحل' }, el('b', { text: 'شارك هذا الحل' }), el('small', { class: 'note', text: t }),
         el('div', { class: 'shr-row' },
-          B('💬', 'واتساب', () => { log('whatsapp'); open('https://wa.me/?text=' + encodeURIComponent(txt + '\n' + link('whatsapp'))); }),
-          B('📘', 'فيسبوك', () => { log('facebook'); open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(link('facebook'))); }),
-          B('🔗', 'نسخ الرابط', async () => { log('copy'); const u = link('copy'); try { await navigator.clipboard.writeText(u); msg.textContent = '✓ نُسخ الرابط'; } catch (e) { msg.textContent = u; } }),
-          navigator.share ? B('📲', 'المزيد', async () => { log('native'); try { await navigator.share({ title: t, text: txt, url: link('native') }); close(); } catch (e) {} }) : null), msg,
+          B(IC.wa, 'واتساب', () => { log('whatsapp'); open('https://wa.me/?text=' + encodeURIComponent(txt + '\n' + link('whatsapp'))); }),
+          B(IC.fb, 'فيسبوك', () => { log('facebook'); open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(link('facebook'))); }),
+          B(IC.copy, 'نسخ الرابط', async () => { log('copy'); const u = link('copy'); try { await navigator.clipboard.writeText(u); msg.textContent = '✓ نُسخ الرابط'; } catch (e) { msg.textContent = u; } }),
+          navigator.share ? B(IC.share, 'المزيد', async () => { log('native'); try { await navigator.share({ title: t, text: txt, url: link('native') }); close(); } catch (e) {} }) : null), msg,
         el('button', { class: 'btn ghost', text: 'إغلاق', onclick: close })));
     document.body.append(ov); addEventListener('hashchange', close, { once: true });
   }
 }
 
 // ---------- أدوات ----------
+const IC = {
+  wa: '<svg viewBox="0 0 24 24" width="26" height="26" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm0 18.2c-1.5 0-2.9-.4-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.200zm4.500-6.100c-.2-.1-1.500-.7-1.700-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.200-.3.200-.5.100a6.700 6.700 0 0 1-3.300-2.900c-.2-.4.200-.4.700-1.300.1-.2 0-.3 0-.5l-.8-1.800c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.200c0 1.300.9 2.500 1 2.700.1.200 1.800 2.800 4.400 3.900 1.600.7 2.300.7 3.100.6.500-.1 1.500-.6 1.700-1.200.2-.6.2-1.100.2-1.200-.1-.1-.3-.2-.5-.3z"/></svg>',
+  fb: '<svg viewBox="0 0 24 24" width="26" height="26" fill="#fff"><path d="M13.500 22v-8.200h2.800l.4-3.200h-3.200V8.600c0-.9.300-1.600 1.600-1.600h1.700V4.100c-.3 0-1.300-.1-2.400-.1-2.400 0-4.100 1.500-4.100 4.200v2.400H7.500v3.200h2.800V22h3.200z"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.500"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>',
+  share: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.600 13.500l6.800 4M15.400 6.500l-6.800 4"/></svg>'
+};
 const AD = '٠١٢٣٤٥٦٧٨٩';
 const toW = s => String(s).replace(/[٠-٩]/g, c => AD.indexOf(c));
 function norm(s) {
@@ -280,7 +287,10 @@ const CSS = `.sol{display:flex;flex-direction:column;gap:12px;padding-bottom:40p
 .sol-exh .tx{flex:1;display:flex;flex-direction:column}.sol-exh .tx b{font-family:var(--f-display)}.sol-exh .tx small{color:var(--muted);font-size:.8rem}
 .sol-exh .st{color:#2b7a3d;font-weight:800}.sol-exh .ar{transition:transform .2s;color:var(--muted)}.sol-ex.open .ar{transform:rotate(180deg)}
 .sol-items{display:none;padding:0 12px 14px;flex-direction:column;gap:10px}.sol-ex.open .sol-items{display:flex}
-.sol-et,.sol-sh{display:flex;gap:6px;flex-wrap:wrap}.sol-it.hl{outline:3px solid #ffb21e;animation:solhl 2s}@keyframes solhl{from{background:#fff0c2}}
+.sol-et,.sol-sh{display:flex;gap:6px;flex-wrap:wrap}
+.ib{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:transparent;color:inherit;border-radius:99px;padding:5px 12px;font:600 .82rem inherit;cursor:pointer}.ib svg{width:18px;height:18px}.ib:active{transform:scale(.96)}
+.shr-row .shb{border:0;border-radius:0;background:transparent;display:grid;gap:6px;justify-items:center;cursor:pointer;color:inherit;font:inherit;padding:4px}.shr-row .shb i{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#e7ecf4;color:#33475f}
+.shr-row .shb:nth-child(1) i{background:#25d366}.shr-row .shb:nth-child(2) i{background:#1877f2}.shr-row .shb em{font-style:normal;font-size:.78rem;font-weight:600}.sol-it.hl{outline:3px solid #ffb21e;animation:solhl 2s}@keyframes solhl{from{background:#fff0c2}}
 .sol-instr{margin:6px 2px 0;font-weight:700;color:#8a5a00}
 .sol-it{border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:#fffdf7}
 .sol-it .qh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.sol-it .qn{background:#2f6fed;color:#fff;border-radius:99px;padding:0 10px;font-size:.85rem;font-weight:700}
