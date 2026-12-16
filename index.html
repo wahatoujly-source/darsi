@@ -727,6 +727,10 @@ h2{font-weight:800}
 .legal-link{display:block;text-align:center;font-size:.85rem;color:var(--muted);margin:14px 0 4px}
 .mj-progress .chips{flex-wrap:wrap;gap:6px}.mj-progress{min-width:0;overflow:hidden}.mj-acts{grid-template-columns:repeat(2,minmax(0,1fr))}.mj-act{min-width:0}.mj-act b{font-size:.95rem}.mj-progress .chip{white-space:nowrap;padding:6px 9px;font-size:.85rem}a.chip{text-decoration:none;color:inherit;font-weight:700}.mj-progress .ring{width:58px;height:58px;flex:none}
 /* ---------- lesson look: each step on a soft tinted sheet ---------- */
+.ng-row{display:flex;justify-content:center;margin-top:14px}.ng-btn{border:2px dashed #e0a100;background:#fff8e1;color:#6b4a00;border-radius:99px;padding:9px 20px;font:700 .95rem var(--f-display,inherit);cursor:pointer}.ng-btn:active{transform:scale(.97)}
+.ng-ov{position:fixed;inset:0;z-index:95;background:rgba(10,20,40,.5);display:flex;align-items:flex-end;justify-content:center}.ng-box{width:100%;max-width:520px;max-height:86vh;overflow:auto;background:var(--card,#fff);color:var(--ink,#15314d);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:grid;gap:10px}
+.ng-op{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line,#dde4ee);background:var(--paper,#fff);color:inherit;border-radius:16px;padding:12px;text-align:start;font:inherit;cursor:pointer}.ng-op .ic{font-size:1.6rem}.ng-op .tx{display:grid}.ng-op small{opacity:.7}
+.ng-ret{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#e8f6ec;border-radius:14px;padding:8px 12px;margin-bottom:10px;font-weight:700}.ng-easy{line-height:2;font-size:1.05rem}
 .lsec{margin-top:16px;padding:18px 16px 20px;border-radius:26px;background:var(--tint);box-shadow:inset 0 0 0 1px rgba(23,32,61,.04)}
 .lsec.t0{--tint:linear-gradient(160deg,rgba(47,111,237,.10),rgba(47,111,237,.03))}.lsec.t1{--tint:linear-gradient(160deg,rgba(255,184,0,.13),rgba(255,184,0,.04))}.lsec.t2{--tint:linear-gradient(160deg,rgba(42,157,70,.11),rgba(42,157,70,.03))}
 .lsec.t3{--tint:linear-gradient(160deg,rgba(122,76,244,.10),rgba(122,76,244,.03))}.lsec.t4{--tint:linear-gradient(160deg,rgba(14,156,154,.11),rgba(14,156,154,.03))}.lsec.t5{--tint:linear-gradient(160deg,rgba(229,72,77,.09),rgba(229,72,77,.03))}
@@ -3596,7 +3600,22 @@ async function renderLesson(id){
   function drawNav(){nav.innerHTML='';L.steps.forEach((s,i)=>{const n=i+1;const b=el('button',{class:done.has(n)?'done':'',onclick:()=>show(n)},el('span',{class:'n',text:AR[i]}),s.title);if(n===cur)b.setAttribute('aria-current','step');nav.append(b);});stars.textContent='★ '+done.size+'/'+N;prog.firstChild.style.width=Math.round(cur/N*100)+'%';}
   L.steps.forEach((s,i)=>{const n=i+1;const ctx={L,stepIndex:n,done:()=>award(n)};
     const sec=el('section',{class:'lsec t'+(i%6),hidden:n!==1},el('div',{class:'eyebrow',text:s.eyebrow}),el('h2',{text:s.heading,style:/^[A-Za-z]/.test(s.heading||'')?'unicode-bidi:plaintext;text-align:right':null}),s.lead?el('p',{class:'lead'},kids?el('button',{class:'lead-say','aria-label':'اسمع التعليمات',text:'🔊',onclick:()=>{stopAll();speakAr(s.say||s.lead);}}):null,s.lead):null);
-    const body=el('div',{class:'stack'});s.blocks.forEach((b,j)=>{const nd=render(b,ctx);const mark=()=>GAME.setCur({lid:id,si:i,bi:j});nd.addEventListener('pointerdown',mark,true);nd.addEventListener('focusin',mark,true);body.append(nd);});sec.append(body);sections.push(sec);root.append(sec);});
+    const body=el('div',{class:'stack'});s.blocks.forEach((b,j)=>{const nd=render(b,ctx);const mark=()=>GAME.setCur({lid:id,si:i,bi:j});nd.addEventListener('pointerdown',mark,true);nd.addEventListener('focusin',mark,true);body.append(nd);});sec.append(body);sections.push(sec);root.append(sec);
+    // زر «لم أفهم» في خطوات التدريب والاختبار
+    if(i>0&&s.blocks.some(b=>['quiz','choice','game','mcq'].includes(b.type))){
+      const exp=(()=>{for(let j=i-1;j>=0;j--)if(/اقرأ|افهم|أفهم|أمثلة|شاهد|استمع|اسمع|الشرح/.test(L.steps[j].title||''))return j;return 0;})();
+      const sumI=L.steps.findIndex((t,j)=>j!==i&&/احفظ|خلاص|ملخص/.test(t.title||''));
+      const easy=s.easy||L.steps[exp].easy||L.easy||'';
+      const dlg=()=>{const close=()=>ov.remove();
+        const row=(ic,t,sub,fn)=>el('button',{class:'ng-op',onclick:()=>{close();fn();}},el('span',{class:'ic',text:ic}),el('span',{class:'tx'},el('b',{text:t}),el('small',{text:sub})));
+        const ops=[row('↩️','ارجع إلى الشرح','أعد قراءة وسماع الدرس ثم ارجع إلى هنا',()=>{window.AX&&AX.ev('noget',{l:id,s:n,k:'back'});show(exp+1);const sc=sections[exp];if(sc&&!sc.querySelector('.ng-ret'))sc.prepend(el('div',{class:'ng-ret'},el('span',{text:'راجعت الشرح؟'}),el('button',{class:'btn sm',text:'↩️ أكمل '+(s.title||'التدريب'),onclick:e=>{e.currentTarget.parentNode.remove();show(n);}})));scrollTo({top:0,behavior:'smooth'});})];
+        if(easy)ops.push(row('💡','اشرح لي بطريقة أبسط','شرح أقصر وأسهل لنفس الفكرة',()=>{window.AX&&AX.ev('noget',{l:id,s:n,k:'easy'});const o2=el('div',{class:'ng-ov',onclick:e=>{if(e.target===o2)o2.remove();}},el('div',{class:'ng-box'},el('b',{text:'💡 بطريقة أبسط'}),el('div',{class:'ng-easy',html:easy}),el('button',{class:'btn',text:'فهمت، أكمل',onclick:()=>o2.remove()})));document.body.append(o2);}));
+        if(sumI>=0)ops.push(row('📌','الخلاصة السريعة','أهم ما يجب أن تعرفه عن الدرس',()=>{window.AX&&AX.ev('noget',{l:id,s:n,k:'sum'});const bx=el('div',{class:'ng-sum'});L.steps[sumI].blocks.forEach(bb=>{try{bx.append(render(bb,{L,stepIndex:sumI+1,done:()=>{}}));}catch(e){}});const o2=el('div',{class:'ng-ov',onclick:e=>{if(e.target===o2)o2.remove();}},el('div',{class:'ng-box'},el('b',{text:'📌 الخلاصة'}),bx,el('button',{class:'btn',text:'فهمت، أكمل',onclick:()=>o2.remove()})));document.body.append(o2);}));
+        const ov=el('div',{class:'ng-ov',onclick:e=>{if(e.target===ov)close();}},el('div',{class:'ng-box'},el('b',{text:'🤔 ما الذي لم تفهمه؟'}),el('small',{class:'note',text:'لا بأس، اختر ما يناسبك:'}),...ops,el('button',{class:'btn ghost',text:'إغلاق',onclick:close})));
+        document.body.append(ov);window.AX&&AX.ev('noget',{l:id,s:n,k:'open'});};
+      sec.append(el('div',{class:'ng-row'},el('button',{class:'ng-btn',onclick:dlg},'🤔 لم أفهم')));
+    }
+  });
   const clsOn=CLS.active(L);
   const prev=el('button',{class:'btn ghost',text:'→ السابق',onclick:()=>show(cur-1)}),next=el('button',{class:'btn',onclick:()=>{if(cur===N){finish();return;}show(cur+1);if(clsOn)CLS.say(CLS.step(L,cur-1));}});
   if(clsOn){const txt=CLS.intro(L,info.subject.name),who=CLS.name()||'المعلم';
